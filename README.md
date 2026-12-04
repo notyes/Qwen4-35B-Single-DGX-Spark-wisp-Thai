@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.1.0: 52 tok/s on agent turns, 1.58x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 51.7 tok/s). 49 tok/s on prose and 53 tok/s on code at temperature 0, 210 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.2.0: 58 tok/s on agent turns, 1.79x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 58.5 tok/s). 53 tok/s on prose and 59 tok/s on code at temperature 0, 224 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://x.com/iamprestonlogan"><img alt="Follow @iamprestonlogan on X" src="https://img.shields.io/badge/Follow-%40iamprestonlogan-000000?style=for-the-badge&logo=x&logoColor=white"></a>
 </p>
 
-**v1.2.0 (unreleased)**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+**v1.2.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
 (35B total, 3B active MoE, natively multimodal, 262K context) on **one NVIDIA
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
@@ -26,17 +26,14 @@ agent turns after a cold restart, **13.1% faster than v1.1.0** and 1.79x
 v1.0.0. The fixed quality gate compared against v1.1.0 passed. This is a
 lossy weight conversion, not a byte-identical output guarantee.
 
-These charts show the earlier v1.0.0 to v1.1.0 comparison. The table below
-includes the v1.2.0 measurements.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then v1.1.0. English prose 33.5 and 49.0. Code 33.3 and 52.8. Prose about an image 33.2 and 50.7. Agent turns, sampled with tools, 32.8 and 51.7. 229K-token prompt 31.0 and 46.3. 4 requests at once, total, 110.9 and 137.8. 8 requests at once, total, 172.2 and 209.6." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0, v1.1.0, then v1.2.0. English prose 33.5, 49.0, 53.3. Code 33.3, 52.8, 59.2. Prose about an image 33.2, 50.7, 57.5. Agent turns, sampled with tools, 32.8, 51.7, 58.5. 4 requests at once, total, 110.9, 137.8, 146.8. 8 requests at once, total, 172.2, 209.6, 224.2." src="media/speed-chart-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0 then v1.1.0. 60-step chain 3 of 3 and 3 of 3. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 0 of 3 and 0 of 3." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0, v1.1.0, then v1.2.0. 60-step chain 3 of 3 for all. Math 5 of 5 for all. Code 3 of 4 for all. Tool calls 5 of 6, 6 of 6, 6 of 6. Long-context needle 3 of 3 for all. 300-item list copy 0 of 3, 0 of 3, 1 of 3." src="media/quality-chart-light.png">
 </picture>
 
 ## Quickstart
@@ -67,7 +64,7 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 ## Speed (measured on the recipe defaults)
 
-| Metric | v1.0.0 | v1.1.0 | v1.2.0 (unreleased) |
+| Metric | v1.0.0 | v1.1.0 | v1.2.0 |
 |---|---|---|---|
 | Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 tok/s | 48.96 / 52.78 / 50.71 tok/s | **53.26 / 59.17 / 57.53 tok/s** |
 | Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 tok/s | 45.61 / 47.28 / 48.88 tok/s | **50.78 / 55.16 / 55.86 tok/s** |
@@ -78,7 +75,7 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 Matched uncached prompt lengths (decode tok/s; all needles found):
 
-| Actual input tokens | v1.1.0 | v1.2.0 (unreleased) |
+| Actual input tokens | v1.1.0 | v1.2.0 |
 |---:|---:|---:|
 | 4,008 | 52.09 | **59.55** |
 | 32,004 | 48.69 | **59.36** |

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qwen4-35B-A3B quality on one DGX Spark: v1.1.0 vs v1.0.0</title>
+<title>Qwen4-35B-A3B quality on one DGX Spark: v1.0.0, v1.1.0, v1.2.0</title>
 <style>
   .viz-root {
     color-scheme: light;
@@ -97,29 +97,30 @@
 </head>
 <body>
 <div class="viz-root">
-  <h1>v1.1.0 keeps v1.0.0 quality: equal on five tests, one better</h1>
-  <p class="sub">Quality suite, tests passed. Higher is better.</p>
+  <h1>v1.2.0 keeps quality: equal on five tests, one better</h1>
+  <p class="sub">Quality suite, tests passed. Higher is better. Label under each group: v1.2.0 vs v1.1.0.</p>
   <ul class="legend" aria-label="Legend">
     <li><span class="sw" style="background:var(--old)"></span>v1.0.0</li>
-    <li><span class="sw" style="background:var(--fast)"></span><b>v1.1.0</b> (MTP speculative decoding on)</li>
+    <li><span class="sw" style="background:var(--exact)"></span>v1.1.0 (MTP on)</li>
+    <li><span class="sw" style="background:var(--fast)"></span><b>v1.2.0</b> (MTP on + FP8 GDN weights)</li>
   </ul>
   <div class="chart" id="chart">
-    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of tests passed, v1.0.0 then v1.1.0. 60-step chain 3 of 3 and 3 of 3. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 0 of 3 and 0 of 3."></svg>
+    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of tests passed, v1.0.0, v1.1.0, then v1.2.0. 60-step chain 3 of 3 for all. Math 5 of 5 for all. Code 3 of 4 for all. Tool calls 5 of 6, 6 of 6, 6 of 6. Long-context needle 3 of 3 for all. 300-item list copy 0 of 3, 0 of 3, 1 of 3."></svg>
   </div>
-  <p class="foot">Same frozen quality suite (<code>bench/gate_quality.py</code>), same Spark, 2026-12-04. Both releases fail the 300-item list copy (0 of 3). Thinking-loop and repetition check: 1 flagged run for each release. Greedy outputs on 8 fixed prompts are identical between releases except the random tool-call id; the call arguments match.</p>
+  <p class="foot">Same frozen quality suite (<code>bench/gate_quality.py</code>), same Spark, 2026-12-04. Thinking-loop and repetition check: 1 flagged run for v1.0.0, 1 for v1.1.0, 0 for v1.2.0. v1.2.0 changes weights (FP8 GDN projections), so it was held to the full quality gate against v1.1.0 and passed, plus 9 of 9 functional checks on two boots.</p>
   <details>
     <summary>Table view</summary>
     <table id="tbl"></table>
   </details>
 </div>
 <script>
-const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'fast', name: 'v1.1.0 (MTP on)', hero: true } ];
-const GROUPS = [{"name": "60-step|chain", "v": [100, 100], "n": [[3, 3], [3, 3]]}, {"name": "Math", "v": [100, 100], "n": [[5, 5], [5, 5]]}, {"name": "Code", "v": [75, 75], "n": [[3, 4], [3, 4]]}, {"name": "Tool calls", "v": [83.3, 100], "n": [[5, 6], [6, 6]]}, {"name": "Long-context|needle", "v": [100, 100], "n": [[3, 3], [3, 3]]}, {"name": "300-item|list copy", "v": [0, 0], "n": [[0, 3], [0, 3]]}];
-const UNIT = "% passed", YMAX = 115, TICKS = [0, 25, 50, 75, 100], FMT = (v, g, si) => g.n[si][0] + '/' + g.n[si][1], MULT = (g) => g.v[1] > g.v[0] ? 'better' : (g.v[1] < g.v[0] ? 'worse' : 'same');
+const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'exact', name: 'v1.1.0' }, { key: 'fast', name: 'v1.2.0', hero: true } ];
+const GROUPS = [{"name": "60-step|chain", "v": [100, 100, 100], "n": [[3, 3], [3, 3], [3, 3]]}, {"name": "Math", "v": [100, 100, 100], "n": [[5, 5], [5, 5], [5, 5]]}, {"name": "Code", "v": [75, 75, 75], "n": [[3, 4], [3, 4], [3, 4]]}, {"name": "Tool calls", "v": [83.3, 100, 100], "n": [[5, 6], [6, 6], [6, 6]]}, {"name": "Long-context|needle", "v": [100, 100, 100], "n": [[3, 3], [3, 3], [3, 3]]}, {"name": "300-item|list copy", "v": [0, 0, 33.3], "n": [[0, 3], [0, 3], [1, 3]]}];
+const UNIT = "% passed", YMAX = 115, TICKS = [0, 25, 50, 75, 100], FMT = (v, g, si) => g.n[si][0] + '/' + g.n[si][1], MULT = (g) => g.v[2] > g.v[1] ? 'better' : (g.v[2] < g.v[1] ? 'worse' : 'same');
 if (location.hash === '#dark' || location.hash === '#light') { document.documentElement.dataset.theme = location.hash.slice(1); document.documentElement.classList.add('shot'); }
 const W = 1100, H = 470, M = { t: 34, r: 8, b: 74, l: 46 };
 const PW = W - M.l - M.r, PH = H - M.t - M.b;
-const BAR = 34, GAP = 10;
+const BAR = 32, GAP = 8;
 const y = v => M.t + PH - (v / YMAX) * PH;
 const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('svg');

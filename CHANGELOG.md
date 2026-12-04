@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.2.0 (unreleased)
+## v1.2.0 (2026-12-04)
 
 GDN-only block FP8 with the v1.1.0 built-in MTP=1 defaults. The pinned
 image and original RadixArk checkpoint are unchanged. `./start.sh` builds

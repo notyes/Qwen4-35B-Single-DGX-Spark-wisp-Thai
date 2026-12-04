@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qwen4-35B-A3B speed on one DGX Spark: v1.1.0 vs v1.0.0</title>
+<title>Qwen4-35B-A3B speed on one DGX Spark: v1.0.0, v1.1.0, v1.2.0</title>
 <style>
   .viz-root {
     color-scheme: light;
@@ -97,29 +97,30 @@
 </head>
 <body>
 <div class="viz-root">
-  <h1>v1.1.0 is 1.58× faster than v1.0.0 on real agent turns</h1>
-  <p class="sub">Output tokens per second, Qwen4-35B-A3B (NVFP4) on one DGX Spark. Higher is better.</p>
+  <h1>v1.2.0 is 1.79× v1.0.0 and 13% faster than v1.1.0 on real agent turns</h1>
+  <p class="sub">Output tokens per second, Qwen4-35B-A3B (NVFP4) on one DGX Spark. Higher is better. Percent under each group: v1.2.0 vs v1.1.0.</p>
   <ul class="legend" aria-label="Legend">
     <li><span class="sw" style="background:var(--old)"></span>v1.0.0</li>
-    <li><span class="sw" style="background:var(--fast)"></span><b>v1.1.0</b> (MTP speculative decoding on)</li>
+    <li><span class="sw" style="background:var(--exact)"></span>v1.1.0 (MTP on)</li>
+    <li><span class="sw" style="background:var(--fast)"></span><b>v1.2.0</b> (MTP on + FP8 GDN weights)</li>
   </ul>
   <div class="chart" id="chart">
-    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of output tokens per second, v1.0.0 then v1.1.0. English prose 33.5 and 49.0. Code 33.3 and 52.8. Prose about an image 33.2 and 50.7. Agent turns, sampled with tools, 32.8 and 51.7. 229K-token prompt 31.0 and 46.3. 4 requests at once, total, 110.9 and 137.8. 8 requests at once, total, 172.2 and 209.6."></svg>
+    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of output tokens per second, v1.0.0, v1.1.0, then v1.2.0. English prose 33.5, 49.0, 53.3. Code 33.3, 52.8, 59.2. Prose about an image 33.2, 50.7, 57.5. Agent turns, sampled with tools, 32.8, 51.7, 58.5. 4 requests at once, total, 110.9, 137.8, 146.8. 8 requests at once, total, 172.2, 209.6, 224.2."></svg>
   </div>
-  <p class="foot">One request at a time unless noted. Prose, code and image: quick bench, temperature 0, first turn, cold start. Agent turns: realistic bench, sampled, thinking on, multi-turn with tool calls (8 of 8 tool calls valid on both). Long prompt and concurrent groups: bench matrix, sampled. MTP drafts were accepted 90.4% of the time. v1.1.0 is v1.0.0 plus <code>--speculative-config</code> MTP with 1 speculative token; everything else is unchanged. Frozen, hash-checked bench (<code>bench/FREEZE.sha256</code>), same Spark, 2026-12-04.</p>
+  <p class="foot">One request at a time unless noted. Prose, code and image: quick bench, temperature 0, first turn, cold start. Agent turns: realistic bench, sampled, thinking on, multi-turn with tool calls; v1.2.0 measured 58.49 after a cold restart (58.58 on first boot). Concurrent groups: bench matrix, sampled. v1.1.0 adds MTP speculative decoding (1 token). v1.2.0 adds block FP8 on the 90 large GDN projection matrices; experts, attention, shared experts and KV cache are unchanged. Frozen, hash-checked bench (<code>bench/FREEZE.sha256</code>), same Spark, 2026-12-04.</p>
   <details>
     <summary>Table view</summary>
     <table id="tbl"></table>
   </details>
 </div>
 <script>
-const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'fast', name: 'v1.1.0 (MTP on)', hero: true } ];
-const GROUPS = [{"name": "English prose", "v": [33.45, 48.96]}, {"name": "Code", "v": [33.27, 52.78]}, {"name": "Prose about|an image", "v": [33.22, 50.71]}, {"name": "Agent turns|(sampled, tools)", "v": [32.76, 51.72]}, {"name": "229K-token|prompt", "v": [30.96, 46.28]}, {"name": "4 requests at|once, total", "v": [110.86, 137.77]}, {"name": "8 requests at|once, total", "v": [172.2, 209.59]}];
-const UNIT = "tok/s", YMAX = 230, TICKS = [0, 50, 100, 150, 200], FMT = (v) => v.toFixed(1), MULT = (g) => '+' + Math.round((g.v[1] / g.v[0] - 1) * 100) + '%';
+const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'exact', name: 'v1.1.0' }, { key: 'fast', name: 'v1.2.0', hero: true } ];
+const GROUPS = [{"name": "English prose", "v": [33.45, 48.96, 53.26]}, {"name": "Code", "v": [33.27, 52.78, 59.17]}, {"name": "Prose about|an image", "v": [33.22, 50.71, 57.53]}, {"name": "Agent turns|(sampled, tools)", "v": [32.76, 51.72, 58.49]}, {"name": "4 requests at|once, total", "v": [110.86, 137.77, 146.83]}, {"name": "8 requests at|once, total", "v": [172.2, 209.59, 224.2]}];
+const UNIT = "tok/s", YMAX = 240, TICKS = [0, 50, 100, 150, 200], FMT = (v) => v.toFixed(1), MULT = (g) => '+' + Math.round((g.v[2] / g.v[1] - 1) * 100) + '%';
 if (location.hash === '#dark' || location.hash === '#light') { document.documentElement.dataset.theme = location.hash.slice(1); document.documentElement.classList.add('shot'); }
 const W = 1100, H = 470, M = { t: 34, r: 8, b: 74, l: 46 };
 const PW = W - M.l - M.r, PH = H - M.t - M.b;
-const BAR = 34, GAP = 10;
+const BAR = 32, GAP = 8;
 const y = v => M.t + PH - (v / YMAX) * PH;
 const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('svg');
