@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.5.0 (unreleased)
+## v1.5.0 (2026-12-04)
 
 Quantize the shared DFlash2 and target verifier LM head to FP8 (T45 + T47)
 and apply **NVFP4 weight-only** online quantization to the DFlash2 drafter's
@@ -17,6 +17,8 @@ trunk weights (GDN-only FP8) and BF16 KV cache are unchanged.
   99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
   **179.89 / 255.28 tok/s** (from 160.09 / 226.76).
 - GPU KV cache capacity: **1,831,167 tokens** (6.99x concurrency at 262K).
+- Note: under gate v2, v1.4.0 had 1 thinking loop in 38 runs (v1.0.0: 0), which
+  gate v2 counts as a regression. v1.5.0 has 0 and replaces it.
 - Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
   v2 reference with **38/38 ok, 0 loops, 0 warnings**: chain 10/10 (1.00),
   math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs

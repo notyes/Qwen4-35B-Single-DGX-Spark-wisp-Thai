@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.5.0 (unreleased): 85 tok/s on agent turns, 2.60x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 85.0 tok/s). 79 tok/s on prose and 105 tok/s on code at temperature 0, 255 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.5.0: 85 tok/s on agent turns, 2.60x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 85.0 tok/s). 79 tok/s on prose and 105 tok/s on code at temperature 0, 255 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -22,8 +22,7 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for the current release candidate (v1.5.0,
-unreleased), one request at a time unless noted. v1.0.0 is the minimal recipe
+Output tokens per second for the current release (v1.5.0), one request at a time unless noted. v1.0.0 is the minimal recipe
 that serves the original checkpoint with no speedups.
 
 | Workload | Settings | This recipe | v1.0.0 | Speedup |
@@ -43,7 +42,7 @@ that serves the original checkpoint with no speedups.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.4.0). Agent turns, sampled with tools, 32.8 and 70.9. English prose 33.5 and 62.9. Code 33.3 and 83.4. Prose about an image 33.2 and 70.6. 4 requests at once, total, 110.9 and 160.1. 8 requests at once, total, 172.2 and 226.8." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.5.0). Agent turns, sampled with tools, 32.8 and 85.0. English prose 33.5 and 79.0. Code 33.3 and 104.5. Prose about an image 33.2 and 79.5. 4 requests at once, total, 110.9 and 179.9. 8 requests at once, total, 172.2 and 255.3." src="media/speed-chart-light.png">
 </picture>
 
 ## Quality
@@ -53,7 +52,7 @@ unchanged. This recipe matches or beats it on every fixed test.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.4.0). 60-step chain 3 of 3 and 3 of 3. Math 5 of 5 and 5 of 5. Code 3 of 4 and 4 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 0 of 3 and 0 of 3." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.5.0). 60-step chain 10 of 10 and 10 of 10. Math 5 of 5 and 5 of 5. Code 3 of 4 and 4 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 6 of 10 and 10 of 10." src="media/quality-chart-light.png">
 </picture>
 
 <details><summary><b>How these were measured</b></summary>
@@ -63,8 +62,9 @@ Frozen, hash-checked bench in `bench/` (`FREEZE.sha256`), same Spark,
 first turn, median of runs. Agent turns: `bench_realistic.py`, multi-turn with
 tool calls (8 of 8 valid). Concurrency and long prompts: `bench_matrix.py`,
 reporting the API's actual prompt length; every long-context needle was
-found. Quality: `gate_quality.py`; thinking-loop check flagged 1 run on
-v1.0.0 and 0 on this recipe. Chart sources: `media/*.html`.
+found. Quality: graded gate v2 (`gate_quality.py`), 10 sampled runs for the
+chain and list tests, compared against a fresh v1.0.0 run; 0 thinking loops in
+38 runs for both. Chart sources: `media/*.html`.
 </details>
 
 ## Quickstart
@@ -116,7 +116,7 @@ Set `SPECULATIVE_CONFIG=off` to disable speculation, or pass your own JSON.
 BF16 trunk or a custom `MODEL_PATH`. Disabling both speculation and `GDN_FP8`
 gives the v1.0.0 settings.
 
-The default KV cache holds 1,833,087 tokens, about 7.0 full 262K contexts.
+The default KV cache holds 1,831,167 tokens, about 7.0 full 262K contexts.
 
 ## Exact versions and pins
 
