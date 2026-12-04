@@ -1,3 +1,11 @@
+<p align="center">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.1.0: 52 tok/s on agent turns, 1.58x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 51.7 tok/s). 49 tok/s on prose and 53 tok/s on code at temperature 0, 210 tok/s total across 8 concurrent requests." src="media/header.jpg">
+</p>
+
+<p align="center">
+  <a href="#quickstart">Quickstart</a> · <a href="#speed-measured-on-the-recipe-defaults">Speed</a> · <a href="CHANGELOG.md">Changelog</a>
+</p>
+
 # Qwen4-35B-A3B on a Single NVIDIA DGX Spark
 
 <p align="center">
@@ -174,7 +182,7 @@ therefore:
 - `tools/health.sh`: container healthcheck
 - `tools/check.py`: stdlib-only functional verification
 - `bench/`: frozen, hash-checked benchmark and quality gates
-- `media/`: speed and quality charts (HTML sources and PNGs)
+- `media/`: header image and speed and quality charts (HTML sources, `render-header.sh`, PNG/JPEG outputs)
 - `CHANGELOG.md`: release notes with measured numbers
 
 ## Follow along
