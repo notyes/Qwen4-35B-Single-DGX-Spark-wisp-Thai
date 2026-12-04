@@ -1,15 +1,21 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 1:48 PM ET
-Active branch: `release/v1.1` (`v1.4.0`, unreleased)
-Shipped on `main`: `v1.3.0` (PR #5, commit `3db1f7f`)
+Updated: 2026-12-04 4:55 PM ET
+Active branch: `release/v1.1` (`v1.5.0`, unreleased)
+Shipped on `main`: `v1.4.0` (PR #6, commit `d836472`; README/cover at `686d244`)
 
 ## Current Best Recipe
 
-- **Version and last keep:** `T43a`, `v1.4.0` candidate, GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) via zero-recompute next-attention mix tap (`tools/apply_dflash2_taps.py`) and BF16 target head/KV.
-- **Realistic single-stream decode:** `73.46` first boot and **70.89 tok/s** cold replay (mean 70.50, sd 2.87, turn-2 median **70.62** vs 64.08) versus `65.89 tok/s` on v1.3.0 (**+7.6%**, **2.16x** v1.0.0). Full quality passed against v1.0.0 (`code 4/4`, `tools 6/6`, `needles 3/3`, `list300 0/3`, `loops 0`); `8/8` realistic tools; `52.7%` cold acceptance (`2.58` tokens/round).
-- **Quick bench, cold replay:** prose, code and image **62.89 / 83.35 / 70.59 tok/s** greedy; **58.49 / 71.44 / 74.09 tok/s** sampled.
-- **Long-context decode, cold replay:** **92.65 / 82.22 / 77.33 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **160.09 / 226.76 tok/s**. KV pool: **1,843,650 tokens** (7.03x at 262K).
+- **Version and keep:** `T47`, `v1.5.0` keep on `release/v1.1`, GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) with a shared **FP8 verifier and draft LM head** and **NVFP4 weight-only** online quantization on the drafter's 10 MLP layers + `fc` via `tools/apply_dflash2_taps.py` and BF16 KV.
+- **Realistic single-stream decode:** `85.12` first boot and **85.03 tok/s** cold replay (mean 87.44, sd 7.67, turn-2 median **84.00** vs v1.4.0 70.62) versus `70.89 tok/s` on v1.4.0 (**+20.0%**, **2.60x** v1.0.0). `8/8` realistic tools; `54.9%` cold acceptance (`2.65` tokens/round).
+- **Quick bench, cold replay:** prose, code and image **79.03 / 104.51 / 79.47 tok/s** greedy; **69.92 / 89.41 / 80.74 tok/s** sampled.
+- **Long-context decode, cold replay:** **103.24 / 90.03 / 84.98 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **179.89 / 255.28 tok/s**. KV pool: **1,831,167 tokens** (6.99x at 262K).
+- **Gate v2 (`qwen4_quality_v2`) results vs `v1.0.0_quality_v2_ref.json`:**
+  - `v1.0.0` ref (`v1.0.0_quality_v2_ref.json`): chain 10/10 (1.0), math 5/5 (1.0), code 3/4 (0.75), tools 5/6 (0.8333), needle 3/3 (1.0), list300 6/10 (0.5313; ok: 6, wrong: 4), total_loops 0/38.
+  - **`T47` (`v1.5.0` keep): PASS** (0 warnings, 0 regressions, **38/38 ok**): chain 10/10 (1.0), math 5/5 (1.0), code 4/4 (1.0), tools 6/6 (1.0), needle 3/3 (1.0), list300 10/10 (0.5637; ok: 10), total_loops 0/38.
+  - `T46` (80.40 tok/s, BF16 target head): **FAIL** (`loop rate 0.026 > ref 0.000`, `WARN: list300: new failure outcome 'loop' (1/10), within noise`; outcomes: chain ok 10, math ok 5, code ok 4, tools ok 6, needle ok 3, list300 ok 9 / loop 1, score 0.5267).
+  - Shipped `v1.4.0` (`T43a`, 70.89 tok/s): **FAIL** (`loop rate 0.026 > ref 0.000`, `WARN: list300: new failure outcome 'loop' (1/10), within noise`; outcomes: chain ok 10, math ok 5, code ok 4, tools ok 6, needle ok 3, list300 ok 7 / wrong 2 / loop 1, score 0.5383). Not reverted per 1:53 PM inbox rule #4; superseded by `T47` (`v1.5.0`).
+- **Competitor inbox:** Handled through 2026-12-04 2:24 PM ET (1:49 PM v1.4.0 shipped, 1:53 PM gate v2, 2:06 PM cover template, 2:14 PM / 2:19 PM v1.5.0 + README/gate v2 reminders, 2:24 PM profiler ban lifted).
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
 - **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.

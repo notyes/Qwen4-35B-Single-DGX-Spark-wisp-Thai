@@ -14,9 +14,17 @@ from pathlib import Path
 SITE = Path("/usr/local/lib/python3.14/dist-packages/vllm")
 CONFIG_PATH = SITE / "model_executor/models/config.py"
 MODEL_PATH = SITE / "models/qwen4_exp/nvidia/model.py"
+DFLASH_CFG_PATH = SITE / "v1/worker/gpu/spec_decode/dflash/config.py"
+DFLASH_UTILS_PATH = SITE / "v1/worker/gpu/spec_decode/dflash/utils.py"
+SPEC_CFG_PATH = SITE / "config/speculative.py"
+SPECULATOR_CFG_PATH = SITE / "v1/worker/gpu/spec_decode/speculator_config.py"
 
 CONFIG_SHA256 = "307e3633a8449cf0f401e976e3247a69504f9061be2eb7894b62b5af5e03848a"
 MODEL_SHA256 = "7231086ca7f183da3806f30ffc9eb4f9e697c81e6471c206a715fcd2dd8a18cb"
+DFLASH_CFG_SHA256 = "4f4d7187f4c8f78572c361cc7acf5e02252e5dd6e439295f4867d48d2a1c0160"
+DFLASH_UTILS_SHA256 = "5ed8574db58d9c4799ec75b097bcf54693875f8896546cdad4819ca375bb3285"
+SPEC_CFG_SHA256 = "30c9d65f39c752d7af58db67d22373f809caf76f4a086eaf6a3295f951aa08a2"
+SPECULATOR_CFG_SHA256 = "09da962d6b9848e012415782d4c92669c83c4b6578c78c8942b4983f7a6f1389"
 MARKER = "# [qwen4-spark-dflash2-taps]"
 
 
@@ -131,10 +139,179 @@ def patch_model() -> None:
     MODEL_PATH.write_text(text)
 
 
+def patch_dflash_draft_head() -> None:
+    cfg_text = DFLASH_CFG_PATH.read_text()
+    if MARKER not in cfg_text:
+        digest = sha256_file(DFLASH_CFG_PATH)
+        if digest != DFLASH_CFG_SHA256:
+            raise RuntimeError(
+                f"Unexpected dflash/config.py sha256: {digest} (expected {DFLASH_CFG_SHA256})"
+            )
+        cfg_text = replace_once(
+            cfg_text,
+            "from vllm.v1.worker.gpu.spec_decode.eagle.config import wrap_eagle_hf_config",
+            "from vllm.v1.worker.gpu.spec_decode.eagle.config import (\n"
+            f"    check_draft_lm_head_quantization,  {MARKER}\n"
+            "    wrap_eagle_hf_config,\n)",
+            "dflash/config.py import",
+        )
+        cfg_text = replace_once(
+            cfg_text,
+            "    uses_target_hidden_states = True",
+            '    supported_options = frozenset({"draft_lm_head_quantization"})\n'
+            "    uses_target_hidden_states = True",
+            "dflash/config.py supported_options",
+        )
+        cfg_text = replace_once(
+            cfg_text,
+            "        wrap_eagle_hf_config(spec, cls.base_method)",
+            "        wrap_eagle_hf_config(spec, cls.base_method)\n\n"
+            "    @classmethod\n"
+            '    def apply_options(cls, spec: "SpeculativeConfig") -> None:\n'
+            "        check_draft_lm_head_quantization(spec)",
+            "dflash/config.py apply_options",
+        )
+        compile(cfg_text, str(DFLASH_CFG_PATH), "exec")
+        DFLASH_CFG_PATH.write_text(cfg_text)
+
+    utils_text = DFLASH_UTILS_PATH.read_text()
+    if MARKER not in utils_text:
+        digest = sha256_file(DFLASH_UTILS_PATH)
+        if digest != DFLASH_UTILS_SHA256:
+            raise RuntimeError(
+                f"Unexpected dflash/utils.py sha256: {digest} (expected {DFLASH_UTILS_SHA256})"
+            )
+        utils_text = replace_once(
+            utils_text,
+            "from vllm.v1.worker.gpu.spec_decode.eagle.utils import (\n"
+            "    _should_share,\n"
+            "    get_target_lm_head,\n"
+            "    maybe_share_target_embed,\n)",
+            "from vllm.v1.worker.gpu.spec_decode.eagle.utils import (\n"
+            "    get_target_lm_head,\n"
+            "    maybe_share_target_embed,\n"
+            f"    share_target_lm_head,  {MARKER}\n)",
+            "dflash/utils.py import",
+        )
+        utils_text = replace_once(
+            utils_text,
+            "    target_lm_head = get_target_lm_head(target_model, target_language_model)\n"
+            '    draft_lm_head = getattr(dflash_model, "lm_head", None)\n'
+            "    if (\n"
+            "        target_lm_head is not None\n"
+            '        and not getattr(dflash_model.config, "has_own_lm_head", False)\n'
+            "        and _should_share(\n"
+            '            dflash_model, "has_own_lm_head", draft_lm_head, target_lm_head\n'
+            "        )\n"
+            "    ):\n"
+            "        if draft_lm_head is not None:\n"
+            "            del dflash_model.lm_head\n"
+            "        dflash_model.lm_head = target_lm_head",
+            "    draft_head = share_target_lm_head(\n"
+            "        dflash_model,\n"
+            "        get_target_lm_head(target_model, target_language_model),\n"
+            "        speculative_config.draft_lm_head_quantization,\n"
+            '        can_share=not getattr(dflash_model.config, "has_own_lm_head", False),\n'
+            "    )\n"
+            '    if draft_head is not None and speculative_config.draft_lm_head_quantization == "fp8":\n'
+            '        if hasattr(target_language_model, "lm_head"):\n'
+            "            del target_language_model.lm_head\n"
+            "            target_language_model.lm_head = draft_head\n"
+            '        elif hasattr(target_model, "lm_head"):\n'
+            "            del target_model.lm_head\n"
+            "            target_model.lm_head = draft_head\n"
+            '        print("apply_dflash2_taps.py: shared FP8 lm_head for verifier and draft", flush=True)',
+            "dflash/utils.py share_target_lm_head",
+        )
+        compile(utils_text, str(DFLASH_UTILS_PATH), "exec")
+        DFLASH_UTILS_PATH.write_text(utils_text)
+
+
+def patch_draft_quantization_config() -> None:
+    s_text = SPEC_CFG_PATH.read_text()
+    if MARKER not in s_text:
+        digest = sha256_file(SPEC_CFG_PATH)
+        if digest != SPEC_CFG_SHA256:
+            raise RuntimeError(
+                f"Unexpected config/speculative.py sha256: {digest} (expected {SPEC_CFG_SHA256})"
+            )
+        old_field = (
+            "    quantization: me_quant.QuantizationMethods | str | None = None\n"
+            '    """Quantization method that was used to quantize the draft model weights.\n'
+            "    If `None`, we assume the model weights are not quantized. Note that it only\n"
+            '    takes effect when using the draft model-based speculative method."""'
+        )
+        s_text = replace_once(
+            s_text,
+            old_field,
+            old_field
+            + f"\n    quantization_config: dict[str, Any] | None = None  {MARKER}\n"
+            '    """Online quantization config for targeted draft model layers."""',
+            "speculative.py quantization_config field",
+        )
+        s_text = replace_once(
+            s_text,
+            '            "tensor_parallel_size",\n            "quantization",\n            "moe_backend",',
+            '            "tensor_parallel_size",\n            "quantization",\n            "quantization_config",\n            "moe_backend",',
+            "speculative.py ignored compile factors",
+        )
+        compile(s_text, str(SPEC_CFG_PATH), "exec")
+        SPEC_CFG_PATH.write_text(s_text)
+
+    sc_text = SPECULATOR_CFG_PATH.read_text()
+    if MARKER not in sc_text:
+        digest = sha256_file(SPECULATOR_CFG_PATH)
+        if digest != SPECULATOR_CFG_SHA256:
+            raise RuntimeError(
+                f"Unexpected speculator_config.py sha256: {digest} (expected {SPECULATOR_CFG_SHA256})"
+            )
+        sc_text = replace_once(
+            sc_text,
+            "        draft_hf_overrides = cls.draft_hf_overrides(spec)\n"
+            "        spec.draft_model_config = ModelConfig(",
+            "        draft_hf_overrides = cls.draft_hf_overrides(spec)\n"
+            f"        draft_quantization_config = None  {MARKER}\n"
+            "        if spec.quantization_config is not None:\n"
+            "            from vllm.config.quantization import resolve_quantization_config\n"
+            "            draft_quantization_config = resolve_quantization_config(\n"
+            "                spec.quantization, spec.quantization_config\n"
+            "            )\n"
+            "        spec.draft_model_config = ModelConfig(",
+            "speculator_config.py resolve draft_quantization_config",
+        )
+        sc_text = replace_once(
+            sc_text,
+            "            quantization=spec.quantization,\n"
+            "            enforce_eager=target.enforce_eager,",
+            "            quantization=spec.quantization,\n"
+            "            quantization_config=draft_quantization_config,\n"
+            "            enforce_eager=target.enforce_eager,",
+            "speculator_config.py pass quantization_config",
+        )
+        sc_text = replace_once(
+            sc_text,
+            "            config_format=target.config_format,\n        )\n\n"
+            "        config_cls = _resolve_checkpoint_config_class(spec, cls)",
+            "            config_format=target.config_format,\n        )\n"
+            "        if (\n"
+            "            draft_quantization_config is not None\n"
+            "            and spec.draft_model_config.quantization is None\n"
+            "        ):\n"
+            '            spec.quantization = "online"\n'
+            "            return cls.configure(spec)\n\n"
+            "        config_cls = _resolve_checkpoint_config_class(spec, cls)",
+            "speculator_config.py online quant fallback",
+        )
+        compile(sc_text, str(SPECULATOR_CFG_PATH), "exec")
+        SPECULATOR_CFG_PATH.write_text(sc_text)
+
+
 def main() -> None:
     patch_config()
     patch_model()
-    print("apply_dflash2_taps.py: DFlash2 taps ready")
+    patch_dflash_draft_head()
+    patch_draft_quantization_config()
+    print("apply_dflash2_taps.py: DFlash2 taps, FP8 draft head, and draft quant ready")
 
 
 if __name__ == "__main__":

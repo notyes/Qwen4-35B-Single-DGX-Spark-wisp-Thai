@@ -28,7 +28,7 @@ if [ -z "${SPECULATIVE_CONFIG:-}" ]; then
   else
     DFLASH_TARGET="$(python3 -c 'import os; from huggingface_hub import snapshot_download; print(snapshot_download(os.environ["DFLASH_MODEL_ID"], revision=os.environ["DFLASH_MODEL_REVISION"]))')"
   fi
-  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\"}"
+  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\",\"draft_lm_head_quantization\":\"fp8\",\"quantization_config\":{\"targets\":{\"re:.*\\\\.mlp\\\\.(gate_up_proj|down_proj)$\":\"nvfp4_weight_only\",\"re:.*\\\\.fc$\":\"nvfp4_weight_only\"}}}"
 fi
 
 case "$SPECULATIVE_CONFIG" in

@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.5.0 (2026-12-04)
+
+Quantize the shared DFlash2 and target verifier LM head to FP8 (T45 + T47)
+and apply **NVFP4 weight-only** online quantization to the DFlash2 drafter's
+10 MLP matrices plus `fc` (T46) via `tools/apply_dflash2_taps.py`. Target
+trunk weights (GDN-only FP8) and BF16 KV cache are unchanged.
+
+- Realistic agent decode: 85.12 tok/s first screen and **85.03 tok/s** after a
+  cold restart (mean 87.44, sd 7.67, turn-2 median **84.00** vs 70.62), up
+  **20.0%** from v1.4.0 and **2.60x** v1.0.0. Tool calls 8/8, zero degenerated
+  trajectories, 54.9% proposal acceptance (2.65 emitted tokens/round).
+- Cold quick prose/code/image medians: **79.03 / 104.51 / 79.47 tok/s** greedy
+  and **69.92 / 89.41 / 80.74 tok/s** sampled.
+- Cold context decode: **103.24 / 90.03 / 84.98 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
+  **179.89 / 255.28 tok/s** (from 160.09 / 226.76).
+- GPU KV cache capacity: **1,831,167 tokens** (6.99x concurrency at 262K).
+- Note: under gate v2, v1.4.0 had 1 thinking loop in 38 runs (v1.0.0: 0), which
+  gate v2 counts as a regression. v1.5.0 has 0 and replaces it.
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **38/38 ok, 0 loops, 0 warnings**: chain 10/10 (1.00),
+  math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **10/10** (score 0.5637 vs v1.0.0
+  6/10, 0.5313). Functional checks passed 9/9 on both boots.
+
 ## v1.4.0 (2026-12-04)
 
 Switch the default speculative decoder from built-in MTP=1 to the external

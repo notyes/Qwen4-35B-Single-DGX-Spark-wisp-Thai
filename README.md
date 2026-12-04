@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.4.0: 71 tok/s on agent turns, 2.16x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 70.9 tok/s). 63 tok/s on prose and 83 tok/s on code at temperature 0, 227 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.5.0: 85 tok/s on agent turns, 2.60x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 85.0 tok/s). 79 tok/s on prose and 105 tok/s on code at temperature 0, 255 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -22,28 +22,27 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for the current release (v1.4.0), one request at a
-time unless noted. v1.0.0 is the minimal recipe that serves the original
-checkpoint with no speedups.
+Output tokens per second for the current release (v1.5.0), one request at a time unless noted. v1.0.0 is the minimal recipe
+that serves the original checkpoint with no speedups.
 
 | Workload | Settings | This recipe | v1.0.0 | Speedup |
 |---|---|---:|---:|---:|
-| Agent turns | Sampled, thinking on, tool calls | **70.9** | 32.8 | 2.16× |
-| Prose | Temperature 0 | **62.9** | 33.5 | 1.88× |
-| Code | Temperature 0 | **83.4** | 33.3 | 2.51× |
-| Prose about an image | Temperature 0 | **70.6** | 33.2 | 2.12× |
-| Prose | Sampled, temperature 1.0 | **58.5** | 32.7 | 1.79× |
-| Code | Sampled, temperature 1.0 | **71.4** | 32.6 | 2.19× |
-| Prose about an image | Sampled, temperature 1.0 | **74.1** | 32.0 | 2.31× |
-| 4 requests at once | Sampled, total of all 4 | **160.1** | 110.9 | 1.44× |
-| 8 requests at once | Sampled, total of all 8 | **226.8** | 172.2 | 1.32× |
-| 4K-token prompt | Sampled | **92.7** | not measured | |
-| 32K-token prompt | Sampled | **82.2** | not measured | |
-| 100K-token prompt | Sampled | **77.3** | not measured | |
+| Agent turns | Sampled, thinking on, tool calls | **85.0** | 32.8 | 2.60× |
+| Prose | Temperature 0 | **79.0** | 33.5 | 2.36× |
+| Code | Temperature 0 | **104.5** | 33.3 | 3.14× |
+| Prose about an image | Temperature 0 | **79.5** | 33.2 | 2.39× |
+| Prose | Sampled, temperature 1.0 | **69.9** | 32.7 | 2.14× |
+| Code | Sampled, temperature 1.0 | **89.4** | 32.6 | 2.74× |
+| Prose about an image | Sampled, temperature 1.0 | **80.7** | 32.0 | 2.52× |
+| 4 requests at once | Sampled, total of all 4 | **179.9** | 110.9 | 1.62× |
+| 8 requests at once | Sampled, total of all 8 | **255.3** | 172.2 | 1.48× |
+| 4K-token prompt | Sampled | **103.2** | not measured | |
+| 32K-token prompt | Sampled | **90.0** | not measured | |
+| 100K-token prompt | Sampled | **85.0** | not measured | |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.4.0). Agent turns, sampled with tools, 32.8 and 70.9. English prose 33.5 and 62.9. Code 33.3 and 83.4. Prose about an image 33.2 and 70.6. 4 requests at once, total, 110.9 and 160.1. 8 requests at once, total, 172.2 and 226.8." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.5.0). Agent turns, sampled with tools, 32.8 and 85.0. English prose 33.5 and 79.0. Code 33.3 and 104.5. Prose about an image 33.2 and 79.5. 4 requests at once, total, 110.9 and 179.9. 8 requests at once, total, 172.2 and 255.3." src="media/speed-chart-light.png">
 </picture>
 
 ## Quality
@@ -53,7 +52,7 @@ unchanged. This recipe matches or beats it on every fixed test.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.4.0). 60-step chain 3 of 3 and 3 of 3. Math 5 of 5 and 5 of 5. Code 3 of 4 and 4 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 0 of 3 and 0 of 3." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.5.0). 60-step chain 10 of 10 and 10 of 10. Math 5 of 5 and 5 of 5. Code 3 of 4 and 4 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 6 of 10 and 10 of 10." src="media/quality-chart-light.png">
 </picture>
 
 <details><summary><b>How these were measured</b></summary>
@@ -63,8 +62,9 @@ Frozen, hash-checked bench in `bench/` (`FREEZE.sha256`), same Spark,
 first turn, median of runs. Agent turns: `bench_realistic.py`, multi-turn with
 tool calls (8 of 8 valid). Concurrency and long prompts: `bench_matrix.py`,
 reporting the API's actual prompt length; every long-context needle was
-found. Quality: `gate_quality.py`; thinking-loop check flagged 1 run on
-v1.0.0 and 0 on this recipe. Chart sources: `media/*.html`.
+found. Quality: graded gate v2 (`gate_quality.py`), 10 sampled runs for the
+chain and list tests, compared against a fresh v1.0.0 run; 0 thinking loops in
+38 runs for both. Chart sources: `media/*.html`.
 </details>
 
 ## Quickstart
@@ -101,7 +101,7 @@ All knobs live in `.env`.
 the pinned DFlash2 drafter proposing 3 tokens per round:
 
 ```json
-{"method":"dflash","model":"<DFLASH_MODEL>","num_speculative_tokens":3,"draft_sample_method":"probabilistic","rejection_sample_method":"block"}
+{"method":"dflash","model":"<DFLASH_MODEL>","num_speculative_tokens":3,"draft_sample_method":"probabilistic","rejection_sample_method":"block","draft_lm_head_quantization":"fp8","quantization_config":{"targets":{"re:.*\\.mlp\\.(gate_up_proj|down_proj)$":"nvfp4_weight_only","re:.*\\.fc$":"nvfp4_weight_only"}}}
 ```
 
 To use the model's built-in MTP head instead (no drafter download):
@@ -116,7 +116,7 @@ Set `SPECULATIVE_CONFIG=off` to disable speculation, or pass your own JSON.
 BF16 trunk or a custom `MODEL_PATH`. Disabling both speculation and `GDN_FP8`
 gives the v1.0.0 settings.
 
-The default KV cache holds 1,843,650 tokens, about 7.0 full 262K contexts.
+The default KV cache holds 1,831,167 tokens, about 7.0 full 262K contexts.
 
 ## Exact versions and pins
 

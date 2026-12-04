@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qwen4-35B-A3B speed on one DGX Spark: v1.4.0 vs v1.0.0</title>
+<title>Qwen4-35B-A3B speed on one DGX Spark: v1.5.0 vs v1.0.0</title>
 <style>
   .viz-root {
     color-scheme: light;
@@ -98,14 +98,14 @@
 </head>
 <body>
 <div class="viz-root">
-  <h1>This recipe is 2.16× faster than v1.0.0 on real agent turns</h1>
+  <h1>This recipe is 2.60× faster than v1.0.0 on real agent turns</h1>
   <p class="sub">Output tokens per second, Qwen4-35B-A3B (NVFP4) on one DGX Spark. Higher is better. Label under each group: speedup vs v1.0.0.</p>
   <ul class="legend" aria-label="Legend">
     <li><span class="sw" style="background:var(--old)"></span>v1.0.0 (minimal recipe, original checkpoint)</li>
-    <li><span class="sw" style="background:var(--fast)"></span><b>v1.4.0</b> (this recipe)</li>
+    <li><span class="sw" style="background:var(--fast)"></span><b>v1.5.0</b> (this recipe)</li>
   </ul>
   <div class="chart" id="chart">
-    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of output tokens per second, v1.0.0 then v1.4.0. Agent turns, sampled with tools, 32.8 and 70.9. English prose 33.5 and 62.9. Code 33.3 and 83.4. Prose about an image 33.2 and 70.6. 4 requests at once, total, 110.9 and 160.1. 8 requests at once, total, 172.2 and 226.8."></svg>
+    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of output tokens per second, v1.0.0 then v1.5.0. Agent turns, sampled with tools, 32.8 and 85.0. English prose 33.5 and 79.0. Code 33.3 and 105. Prose about an image 33.2 and 79.5. 4 requests at once, total, 111 and 180. 8 requests at once, total, 172 and 255."></svg>
   </div>
   <p class="foot">One request at a time unless noted. Prose, code and image: temperature 0, first turn, cold start. Agent turns: sampled, thinking on, multi-turn with tool calls. Concurrent groups: sampled, total across requests. v1.0.0 is the minimal recipe that serves the original checkpoint with no speculative decoding. Frozen, hash-checked bench (<code>bench/FREEZE.sha256</code>), same Spark, 2026-12-04.</p>
   <details>
@@ -114,9 +114,9 @@
   </details>
 </div>
 <script>
-const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'fast', name: 'v1.4.0 (this recipe)', hero: true } ];
-const GROUPS = [{"name": "Agent turns|(sampled, tools)", "v": [32.76, 70.89]}, {"name": "English prose", "v": [33.45, 62.89]}, {"name": "Code", "v": [33.27, 83.35]}, {"name": "Prose about|an image", "v": [33.22, 70.59]}, {"name": "4 requests at|once, total", "v": [110.86, 160.09]}, {"name": "8 requests at|once, total", "v": [172.2, 226.76]}];
-const UNIT = "tok/s", YMAX = 240, TICKS = [0, 50, 100, 150, 200], FMT = (v) => v >= 100 ? v.toFixed(0) : (v + 1e-9).toFixed(1), MULT = (g) => (g.v[1] / g.v[0]).toFixed(2) + '×';
+const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'fast', name: 'v1.5.0 (this recipe)', hero: true } ];
+const GROUPS = [{"name": "Agent turns|(sampled, tools)", "v": [32.76, 85.03]}, {"name": "English prose", "v": [33.45, 79.03]}, {"name": "Code", "v": [33.27, 104.51]}, {"name": "Prose about|an image", "v": [33.22, 79.47]}, {"name": "4 requests at|once, total", "v": [110.86, 179.89]}, {"name": "8 requests at|once, total", "v": [172.2, 255.28]}];
+const UNIT = "tok/s", YMAX = 290, TICKS = [0, 50, 100, 150, 200, 250], FMT = (v) => v >= 100 ? v.toFixed(0) : (v + 1e-9).toFixed(1), MULT = (g) => (g.v[1] / g.v[0]).toFixed(2) + '×';
 if (location.hash === '#dark' || location.hash === '#light') { document.documentElement.dataset.theme = location.hash.slice(1); document.documentElement.classList.add('shot'); }
 const W = 1100, H = 470, M = { t: 34, r: 8, b: 74, l: 46 };
 const PW = W - M.l - M.r, PH = H - M.t - M.b;
