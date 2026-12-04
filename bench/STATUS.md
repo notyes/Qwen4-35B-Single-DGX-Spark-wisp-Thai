@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 2:06 AM ET
+Updated: 2026-12-04 2:57 AM ET
 Active branch: `release/v1.1` (next keep: `v1.2.0`)
 Shipped on `main`: `v1.1.0` (PR #2, commit `06fd19d`)
 
@@ -11,7 +11,11 @@ Shipped on `main`: `v1.1.0` (PR #2, commit `06fd19d`)
 - **Quick bench, cold replay:** prose, code and image `48.96`, `52.78`, `50.71` tok/s greedy; `45.61`, `47.28`, `48.88` sampled.
 - **Long-context decode, first T01 boot:** `53.12`, `49.57`, `46.28` tok/s at actual uncached lengths 9,186, 73,189 and 228,737 tokens; all three needles found. c4/c8 aggregates `137.77`/`209.59` tok/s.
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
-- **Next trial:** `T05`, isolate FP8 main KV with the BF16 indexer left in place; run the full quality gate against T01. Compare the thinking-off 512-token and realistic workloads separately.
+- **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
+- **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
+- **T03 re-check (2026-12-04 2:15 AM ET inbox request):** T01 30/30, T03 25/30 across five alternating cold pairs. On the no-tool case T01 passed 5/5; T03 answered correctly but added an unwanted `create_event` call on all five replays (0/5). Both arms passed every other case 5/5. T03 remains rejected.
+- **Running:** `T07`, quantize only GDN projections to FP8. Keep QSA, shared experts, and KV BF16; run the full fixed gate and capture the no-tool response.
+- **Deferred:** `T06` booted with the FP8 draft-head copy but failed a shell log-check before timing; rerun after the GDN-only screen.
 - **Competitor inbox:** Read the 2026-12-04 12:50 AM ET entry and its 1:05 AM ET correction. Official FP8 weights leave the target projections in BF16; they are not used for T03.
 
 ## Public GB10 Survey (2026-12-03, next re-survey in 6h)
