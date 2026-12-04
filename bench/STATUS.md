@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 4:49 AM ET
+Updated: 2026-12-04 7:50 AM ET
 Active branch: `release/v1.1` (`v1.3.0`, unreleased)
 Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
 
@@ -15,15 +15,30 @@ Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
 - **T03 re-check (2026-12-04 2:15 AM ET inbox request):** T01 30/30, T03 25/30 across five alternating cold pairs. On the no-tool case T01 passed 5/5; T03 answered correctly but added an unwanted `create_event` call on all five replays (0/5). Both arms passed every other case 5/5. T03 remains rejected.
 - **DFlash2 (2026-12-04 4:05 AM ET inbox request):** Stock vLLM rejects this Qwen4Exp combination. A local overlay serves and passes all 9 functional checks. Learned next-attention taps reached 67.60 realistic tok/s, +2.6% vs native MTP, with 4/8 generated greedy matches against a same-target no-spec control. Experimental only; not kept.
-- **Next:** `T13` tests MTP depth 2 on the new GDN and draft-head FP8 baseline. v1.3.0 still defaults to MTP depth 1.
-- **Competitor inbox:** Read the 2026-12-04 12:50 AM ET entry and its 1:05 AM ET correction. Official FP8 weights leave the target projections in BF16; they are not used for T03.
+- **Depth 2 rejected:** `T13` cold-reproduced at 71.84 realistic tok/s but regressed the list-copy and loop checks. v1.3.0 still defaults to MTP depth 1.
+- **2026-12-04 4:55 AM ET inbox follow-up:** `T14` confirmed all 81 DFlash2 draft tensors bit for bit, the mask and shared head, and at least 1,792 greedy tokens matching the block verifier's own argmax. No-spec parity remains 4/8.
+- **DFlash2 block screen:** `T18` reached 74.18 realistic tok/s with 30.8% acceptance, but called tools in 7/8 trajectories and did not qualify. Greedy/sampled code estimated 3.38/2.81 emitted tokens per round.
+- **DFlash2 diagnosis:** `T21` restored parity on both traces with Triton GDN and no scheduled drafts. In `T22`, adding only one verified proposal changed target ranks despite zero accepted tokens. No parity fix or production change.
+- **Marlin not kept:** `T23` reached 65.69 realistic tok/s versus 65.89 on FlashInfer CUTLASS and changed five greedy model payloads.
+- **Scheduler budget:** `T24` and `T25` retained greedy payloads and lowered 100K TTFT from 24.85 to 19.35 and 18.40 s, respectively. Neither improved realistic decode. At 32,768 batched tokens, KV capacity fell 12.5%.
+- **NVFP4 draft head:** `T26` preserved greedy payloads and reached 66.24 tok/s, below the speed floor.
+- **FP8 QSA weights rejected:** `T27` reached 68.28 tok/s but failed the calendar round trip and list-copy scores. The abstention case passed.
+- **FP8 indexer cache:** `T28` reached 65.97 tok/s versus 65.89 on BF16, with 3/3 needles and 1.5% more KV capacity. No keep.
+- **CUTLASS GDN:** `T29` reached 63.73 tok/s, below DeepGEMM, and changed five greedy payloads. No keep.
+- **Host PLE:** `T30` reached 67.26 tok/s (+2.08%) but lost 78.8% of KV capacity and slowed greedy text. Keep disk offload.
+- **Python frontend:** `T31` matched normalized greedy outputs but only reached 66.78 tok/s (+1.35%). Keep Rust.
+- **FlashInfer autotune:** `T32` reached 66.97 tok/s (+1.64%) with only 2/8 fixed greedy payloads matching. No keep.
+- **Profile:** `T33` measured 4.34 ms per iteration under instrumentation for a GEMM matching the BF16 verifier head.
+- **Running:** `T34` reached 72.34 realistic tok/s (+9.8%) using the existing FP8 draft head for verification. Functional 9/9, realistic tools 8/8. This is lossy; full fixed quality and cold reproduction are pending.
+- **Competitor inbox:** Read through the 2026-12-04 4:55 AM ET DFlash2 follow-up. The weight audit, verifier checks and separate code and realistic acceptance measurements are recorded in the ledger. The exact model-card training runtime commit could not be verified.
 
-## Public GB10 Survey (2026-12-03, next re-survey in 6h)
+## Public GB10 Survey (2026-12-04 5:54 AM ET)
 
 | Source | Checkpoint | Engine / Config | Single-Stream | Multi-Stream | Quality Gate |
 |---|---|---|---:|---:|---|
 | `tonyd2wild/Qwen4-35B-A3B-DGX-Spark` | `Qwen/Qwen4-35B-A3B-FP8` | `vllm/vllm-openai:qwen4`, MTP=1 (MTP=0: 30.6, MTP=1: 41 to 43, MTP=3: 35.0), disk_offload PLE, FP8 KV + FP8 indexer | 42.8 tok/s | 104 tok/s (c4) | None reported |
 | `tonyd2wild/Qwen4-35B-A3B-DGX-Spark` | `RadixArk/Qwen4-35B-A3B-NVFP4` | MTP=1, FP8 KV, 512-token outputs with thinking off | 48.1 tok/s | 140.9 tok/s (c4) | None reported |
+| [vLLM recipe PR #71760](https://github.com/vllm-project/vllm/pull/71760) | `Qwen/Qwen4-35B-A3B-FP8` | vLLM, FP8 KV and indexer, MTP=3, 256-token outputs with thinking off | 32.2 tok/s | 134 (c8) / 209 (c32) | Functional and needle checks |
 | This repo (`v1.0.0`, no MTP yet) | `RadixArk/Qwen4-35B-A3B-NVFP4` | `vllm/vllm-openai:qwen4-arm64-cu132`, no MTP, disk_offload PLE, BF16 KV, Rust frontend | 32.76 realistic / 33.45 greedy | 110.86 (c4) / 172.20 (c8) | 9/9 functional, 8/8 agent tools, 3/3 long needles |
 | Qwen3.6-35B-A3B comparator (same MoE/GDN shapes) | `nvidia/Qwen3.6-35B-A3B-NVFP4` | vLLM Marlin + `VLLM_MARLIN_USE_ATOMIC_ADD=1` + FlashInfer + FP8 KV + MTP=3 | ~97 to 113 tok/s | 320 to 365 tok/s (c8 to c10) | Arena / local |
 
