@@ -4,26 +4,28 @@
 
 Switch the default speculative decoder from built-in MTP=1 to the external
 [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
-drafter (`k=3`, probabilistic draft sampling, block rejection) using a
-hash-checked zero-recompute next-attention tap patch
-(`tools/apply_dflash2_taps.py`) applied at container startup. Target weights
-(GDN-only FP8), BF16 target LM head, and BF16 KV cache are unchanged.
+drafter (`k=3`, probabilistic draft sampling, block rejection) with a private
+**FP8 draft LM head** (`draft_lm_head_quantization: "fp8"`, target LM head
+stays BF16) using a hash-checked startup patch (`tools/apply_dflash2_taps.py`)
+that adds zero-recompute next-attention mix taps and draft-head quantization.
+Target weights (GDN-only FP8), BF16 target LM head, and BF16 KV cache are
+unchanged.
 
-- Realistic agent decode: 73.46 tok/s first screen and **70.89 tok/s** after a
-  cold restart (mean 70.50, sd 2.87, turn-2 median 70.62 vs 64.08), up **7.6%**
-  from v1.3.0 and **2.16x** v1.0.0. Tool calls 8/8, zero degenerated
-  trajectories, 52.7% proposal acceptance (2.58 emitted tokens/round).
-- Cold quick prose/code/image medians: **62.89 / 83.35 / 70.59 tok/s** greedy
-  (from 58.71 / 65.96 / 65.20) and **58.49 / 71.44 / 74.09 tok/s** sampled
+- Realistic agent decode: 75.75 tok/s first screen and **75.49 tok/s** after a
+  cold restart (mean 77.72, sd 5.64, turn-2 median **74.06** vs 64.08), up
+  **14.6%** from v1.3.0 and **2.30x** v1.0.0. Tool calls 8/8, zero degenerated
+  trajectories, 53.1% proposal acceptance (2.59 emitted tokens/round).
+- Cold quick prose/code/image medians: **65.75 / 90.09 / 76.36 tok/s** greedy
+  (from 58.71 / 65.96 / 65.20) and **63.65 / 74.15 / 83.65 tok/s** sampled
   (from 57.16 / 61.93 / 60.29).
-- Cold context decode: **92.65 / 82.22 / 77.33 tok/s** at 4,008 / 32,004 /
-  99,949 uncached tokens (all 3 needles found), up 26% to 44% vs v1.3.0.
-  Aggregate c4/c8: **160.09 / 226.76 tok/s**.
-- GPU KV cache capacity: **1,843,650 tokens** (7.03x concurrency at 262K).
+- Cold context decode: **91.92 / 73.69 / 76.50 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
+  **162.30 / 240.64 tok/s** (from 152.05 / 227.93).
+- GPU KV cache capacity: **1,819,644 tokens** (6.94x concurrency at 262K).
 - Full fixed quality gate passed against the v1.0.0 baseline: chain 3/3,
   math 5/5, code **4/4** (v1.0.0 3/4), tools **6/6** (v1.0.0 5/6), needles 3/3,
-  list300 0/3 (v1.0.0 0/3), and **0** flagged loops (v1.0.0 1). Functional
-  checks passed 9/9 on both boots.
+  list300 0/3 (v1.0.0 0/3), and 1 flagged loop (v1.0.0 1). Functional checks
+  passed 9/9 on both boots.
 - To revert to v1.3.0 native MTP=1 without the external drafter, set
   `SPECULATIVE_CONFIG` in `.env` to the v1.3.0 JSON.
 
