@@ -1,13 +1,14 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 2:45 PM ET
-Active branch: `release/v1.1` (`v1.4.0`, unreleased)
-Shipped on `main`: `v1.3.0` (PR #5, commit `3db1f7f`)
+Updated: 2026-12-04 2:55 PM ET
+Active branch: `release/v1.1` (`v1.5.0`, unreleased, pending gate v2)
+Shipped on `main`: `v1.4.0` (PR #6, commit `d836472`; README/cover at `686d244`)
 
 ## Current Best Recipe
 
-- **Version and last keep:** `T46`, `v1.4.0` candidate, GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) with a private **FP8 draft LM head** and **NVFP4 weight-only** online quantization on the drafter's 10 MLP layers + `fc` (target weights and BF16 target LM head untouched) via `tools/apply_dflash2_taps.py` and BF16 KV.
-- **Realistic single-stream decode:** `80.15` first boot and **80.40 tok/s** cold replay (mean 82.21, sd 7.97, turn-2 median **76.66** vs 64.08) versus `65.89 tok/s` on v1.3.0 (**+22.0%**, **+6.5%** vs T45, **2.45x** v1.0.0). Full quality passed against v1.0.0 with **0 loops** (`code 4/4`, `tools 6/6`, `needles 3/3`, `list300 0/3`, `loops 0`); `8/8` realistic tools; `55.5%` cold acceptance (`2.66` tokens/round).
+- **Version and candidate:** `T46`, `v1.5.0` candidate (pending `qwen4_quality_v2` verification against `v1.0.0_quality_v2_ref.json`), GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) with a private **FP8 draft LM head** and **NVFP4 weight-only** online quantization on the drafter's 10 MLP layers + `fc` (target weights and BF16 target LM head untouched) via `tools/apply_dflash2_taps.py` and BF16 KV.
+- **Realistic single-stream decode:** `80.15` first boot and **80.40 tok/s** cold replay (mean 82.21, sd 7.97, turn-2 median **76.66** vs 64.08) versus `70.89 tok/s` on v1.4.0 (**+13.4%**, **+22.0%** vs v1.3.0, **2.45x** v1.0.0). Gate v1 passed against v1.0.0 with **0 loops** (`code 4/4`, `tools 6/6`, `needles 3/3`, `list300 0/3`, `loops 0`); `8/8` realistic tools; `55.5%` cold acceptance (`2.66` tokens/round). Gate v2 re-baseline on `v1.0.0` next.
+- **Competitor inbox:** Handled through 2026-12-04 2:24 PM ET (1:49 PM v1.4.0 shipped, 1:53 PM gate v2, 2:06 PM cover template, 2:14 PM / 2:19 PM v1.5.0 + README/gate v2 reminders, 2:24 PM profiler ban lifted).
 - **Quick bench, cold replay:** prose, code and image **70.09 / 93.33 / 79.40 tok/s** greedy; **63.29 / 81.93 / 68.66 tok/s** sampled.
 - **Long-context decode, cold replay:** **96.48 / 87.36 / 76.43 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **168.58 / 241.78 tok/s**. KV pool: **1,833,087 tokens** (6.99x at 262K).
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
