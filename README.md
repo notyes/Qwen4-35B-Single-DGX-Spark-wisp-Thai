@@ -12,7 +12,7 @@
   <a href="https://x.com/iamprestonlogan"><img alt="Follow @iamprestonlogan on X" src="https://img.shields.io/badge/Follow-%40iamprestonlogan-000000?style=for-the-badge&logo=x&logoColor=white"></a>
 </p>
 
-**v1.2.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+**v1.3.0 (unreleased)**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
 (35B total, 3B active MoE, natively multimodal, 262K context) on **one NVIDIA
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
@@ -25,6 +25,12 @@ local Spark. With built-in MTP=1, it reaches **58.49 tok/s** on realistic
 agent turns after a cold restart, **13.1% faster than v1.1.0** and 1.79x
 v1.0.0. The fixed quality gate compared against v1.1.0 passed. This is a
 lossy weight conversion, not a byte-identical output guarantee.
+
+v1.3.0 adds an FP8 copy of the MTP draft LM head, leaving the BF16 target
+head unchanged. It reaches **65.89 tok/s** after a cold restart on
+realistic agent turns, **12.7% faster than v1.2.0**. All fixed greedy model
+payloads matched v1.2.0; the only raw difference was a generated tool-call
+ID. The full fixed quality gate matched v1.2.0 as well.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
@@ -64,22 +70,22 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 ## Speed (measured on the recipe defaults)
 
-| Metric | v1.0.0 | v1.1.0 | v1.2.0 |
-|---|---|---|---|
-| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 tok/s | 48.96 / 52.78 / 50.71 tok/s | **53.26 / 59.17 / 57.53 tok/s** |
-| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 tok/s | 45.61 / 47.28 / 48.88 tok/s | **50.78 / 55.16 / 55.86 tok/s** |
-| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | **58.49 tok/s** |
-| 4 / 8 requests at once, total | 110.86 / 172.20 tok/s | 137.77 / 209.59 tok/s | **146.83 / 224.20 tok/s** |
-| GPU KV cache capacity | 2,078,574 tokens | 1,752,706 tokens | **1,788,269 tokens** |
-| Agent tool calls | 8/8 | 8/8 | 8/8 |
+| Metric | v1.0.0 | v1.1.0 | v1.2.0 | v1.3.0 (unreleased) |
+|---|---|---|---|---|
+| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 | 48.96 / 52.78 / 50.71 | 53.26 / 59.17 / 57.53 | **58.71 / 65.96 / 65.20 tok/s** |
+| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 | 45.61 / 47.28 / 48.88 | 50.78 / 55.16 / 55.86 | **57.16 / 61.93 / 60.29 tok/s** |
+| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | 58.49 tok/s | **65.89 tok/s** |
+| 4 / 8 requests at once, total | 110.86 / 172.20 | 137.77 / 209.59 | 146.83 / 224.20 | **152.05 / 227.93 tok/s** |
+| GPU KV cache capacity (tokens) | 2,078,574 | 1,752,706 | 1,788,269 | 1,765,915 |
+| Agent tool calls | 8/8 | 8/8 | 8/8 | 8/8 |
 
 Matched uncached prompt lengths (decode tok/s; all needles found):
 
-| Actual input tokens | v1.1.0 | v1.2.0 |
-|---:|---:|---:|
-| 4,008 | 52.09 | **59.55** |
-| 32,004 | 48.69 | **59.36** |
-| 99,949 | 48.53 | **58.08** |
+| Actual input tokens | v1.1.0 | v1.2.0 | v1.3.0 (unreleased) |
+|---:|---:|---:|---:|
+| 4,008 | 52.09 | 59.55 | **64.35** |
+| 32,004 | 48.69 | 59.36 | **60.72** |
+| 99,949 | 48.53 | 58.08 | **61.53** |
 
 <details><summary><b>Method</b></summary>
 
@@ -100,8 +106,14 @@ Chart sources: `media/*.html`.
 
 ### Speculative decoding knob
 
-MTP is on by default (`SPECULATIVE_CONFIG` empty in `.env`, which means
-`{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}`).
+MTP is on by default. Leaving `SPECULATIVE_CONFIG` empty in `.env` uses:
+
+```json
+{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}
+```
+
+To get v1.2.0 draft behavior, pass the same JSON without
+`draft_lm_head_quantization`.
 Set `SPECULATIVE_CONFIG=off` to disable MTP independently of GDN quantization,
 or pass your own JSON. To return to the v1.0.0 settings, disable both MTP and
 `GDN_FP8`. The v1.2.0 KV pool fits about 6.8 full 262K contexts.

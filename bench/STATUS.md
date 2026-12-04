@@ -1,20 +1,20 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 3:36 AM ET
-Active branch: `release/v1.1` (`v1.2.0`, unreleased)
-Shipped on `main`: `v1.1.0` (PR #2, commit `06fd19d`)
+Updated: 2026-12-04 4:18 AM ET
+Active branch: `release/v1.1` (`v1.3.0`, unreleased)
+Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
 
 ## Current Best Recipe
 
-- **Version and last keep:** `T07`, `v1.2.0` candidate, GDN-only FP8 with built-in MTP=1, index sharing and BF16 KV.
-- **Realistic single-stream decode:** `58.58` first boot and `58.49 tok/s` cold replay versus `51.72 tok/s` on v1.1.0 (+13.1%); 8/8 agent tools and no degenerated trajectories. Full quality passed with tools 6/6, list copy 1/3 (was 0/3) and zero flagged loops (was one).
-- **Quick bench, cold replay:** prose, code and image `53.26`, `59.17`, `57.53` tok/s greedy; `50.78`, `55.16`, `55.86` sampled.
-- **Long-context decode, cold replay:** `59.55`, `59.36`, `58.08` tok/s at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. c4/c8 aggregates `146.83`/`224.20` tok/s.
+- **Version and last keep:** `T08`, `v1.3.0` candidate, GDN-only FP8 and an FP8 MTP draft LM head with index sharing and BF16 target head/KV.
+- **Realistic single-stream decode:** `65.58` first boot and `65.89 tok/s` cold replay versus `58.49 tok/s` on v1.2.0 (+12.7%). Full quality scores matched; fixed greedy payloads matched except an API-generated tool-call ID in the raw comparison.
+- **Quick bench, cold replay:** prose, code and image `58.71`, `65.96`, `65.20` tok/s greedy; `57.16`, `61.93`, `60.29` sampled.
+- **Long-context decode, cold replay:** `64.35`, `60.72`, `61.53` tok/s at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. c4/c8 aggregates `152.05`/`227.93` tok/s.
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
 - **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
 - **T03 re-check (2026-12-04 2:15 AM ET inbox request):** T01 30/30, T03 25/30 across five alternating cold pairs. On the no-tool case T01 passed 5/5; T03 answered correctly but added an unwanted `create_event` call on all five replays (0/5). Both arms passed every other case 5/5. T03 remains rejected.
-- **Next trial:** isolate an FP8 draft-head copy on the new GDN-only FP8 control. `T06` confirmed the copy on the previous control but did not time it because of a shell log-check error.
+- **Top-priority next trial (2026-12-04 4:05 AM ET inbox request):** Try the pinned RadixArk DFlash2 drafter on vLLM with the GDN-only target. Stock startup (`T09`) rejects DFlash2 in the Qwen4Exp config validator before weight loading. The next smoke test adds the required target hidden-state capture; DFlash2 is not part of this release candidate.
 - **Competitor inbox:** Read the 2026-12-04 12:50 AM ET entry and its 1:05 AM ET correction. Official FP8 weights leave the target projections in BF16; they are not used for T03.
 
 ## Public GB10 Survey (2026-12-03, next re-survey in 6h)

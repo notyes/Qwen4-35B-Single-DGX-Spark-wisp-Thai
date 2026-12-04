@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3.0 (unreleased)
+
+Quantize only the built-in MTP draft LM head to FP8. The target LM head
+and KV stay BF16, and the GDN-only conversion is unchanged.
+
+- Realistic decode: 65.58 tok/s first run and 65.89 tok/s after a cold
+  restart, up 12.7% from v1.2.0. Turn-2 median: 64.08 vs 57.17 tok/s.
+- Cold quick prose/code/image medians: 58.71/65.96/65.20 tok/s greedy and
+  57.16/61.93/60.29 tok/s sampled.
+- Cold context decode: 64.35/60.72/61.53 tok/s at 4,008/32,004/99,949
+  tokens, all needles found. Aggregate c4/c8: 152.05/227.93 tok/s.
+- Full fixed quality scores matched v1.2.0; 9/9 functional checks.
+  All eight fixed greedy model payloads matched. One opaque API-generated
+  tool-call ID differed in the raw comparator.
+
 ## v1.2.0 (2026-12-04)
 
 GDN-only block FP8 with the v1.1.0 built-in MTP=1 defaults. The pinned

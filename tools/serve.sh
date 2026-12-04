@@ -19,7 +19,7 @@ DISABLE_FLASHINFER_AUTOTUNE="${DISABLE_FLASHINFER_AUTOTUNE:-1}"
 EXTRA_VLLM_ARGS="${EXTRA_VLLM_ARGS:-}"
 # MTP speculative decoding (built-in 1-layer MTP head). Empty = recipe default;
 # "off" disables it; any other value is passed verbatim as JSON.
-DEFAULT_SPECULATIVE_CONFIG='{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
+DEFAULT_SPECULATIVE_CONFIG='{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}'
 SPECULATIVE_CONFIG="${SPECULATIVE_CONFIG:-$DEFAULT_SPECULATIVE_CONFIG}"
 
 # Prefer a local snapshot path when it exists; otherwise serve the hub id.
