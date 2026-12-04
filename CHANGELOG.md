@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.1.0 (2026-12-04)
+
+MTP speculative decoding on by default: about 1.58x faster on realistic agent
+turns, same quality.
+
+- New `SPECULATIVE_CONFIG` knob (`.env`, `compose.yaml`, `tools/serve.sh`).
+  Empty = `{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}`
+  using the checkpoint's built-in 1-layer MTP head; `off` disables it; any
+  other value is passed verbatim. Nothing else changed.
+- Frozen benchmark and quality gates added in `bench/`; charts in `media/`.
+
+Measured on the recipe defaults (frozen bench, hash-verified, 2026-12-04, same
+Spark as v1.0.0):
+
+- Realistic agent turns (sampled, thinking on, tools): 51.72 tok/s (sd 0.90),
+  up from 32.76 (+58%), reproduced after a cold start. Tool calls 8/8.
+- Quick bench, greedy: 48.96 prose, 52.78 code, 50.71 image (from 33.45,
+  33.27, 33.22). Sampled: 45.61 prose, 47.28 code, 48.88 image.
+- Long prompts: 53.12 tok/s at 9.2K tokens, 49.57 at 73K, 46.28 at 229K.
+- Concurrency (sampled): 137.77 tok/s total at 4 requests, 209.59 at 8.
+- MTP draft acceptance 90.4% (37,496 of 41,478).
+- KV cache: 1,752,706 tokens (43.37 GiB), 6.69x concurrency at 262K.
+- Quality (`gate_quality.py`): chain 3/3, math 5/5, code 3/4, tools 6/6 (v1.0.0
+  5/6), needle 3/3, 300-item list 0/3 (same as v1.0.0), one flagged loop run
+  (same as v1.0.0). Lossless check: greedy outputs on 8 fixed prompts match
+  v1.0.0 except the random tool-call id.
+
 ## v1.0.0 (2026-12-03)
 
 First working release: Qwen4-35B-A3B (RadixArk NVFP4 checkpoint, 44 GB) served on

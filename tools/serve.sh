@@ -16,6 +16,10 @@ INDEXER_KV_DTYPE="${INDEXER_KV_DTYPE:-bf16}"
 ENGRAM_DISK_OFFLOAD="${ENGRAM_DISK_OFFLOAD:-true}"
 DISABLE_FLASHINFER_AUTOTUNE="${DISABLE_FLASHINFER_AUTOTUNE:-1}"
 EXTRA_VLLM_ARGS="${EXTRA_VLLM_ARGS:-}"
+# MTP speculative decoding (built-in 1-layer MTP head). Empty = recipe default;
+# "off" disables it; any other value is passed verbatim as JSON.
+DEFAULT_SPECULATIVE_CONFIG='{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
+SPECULATIVE_CONFIG="${SPECULATIVE_CONFIG:-$DEFAULT_SPECULATIVE_CONFIG}"
 
 # Prefer a local snapshot path when it exists; otherwise serve the hub id.
 args=()
@@ -49,6 +53,10 @@ fi
 if [ "$DISABLE_FLASHINFER_AUTOTUNE" = "1" ] || [ "$DISABLE_FLASHINFER_AUTOTUNE" = "true" ]; then
   args+=(--disable-flashinfer-autotune)
 fi
+case "$SPECULATIVE_CONFIG" in
+  off|none|false|0) ;;
+  *) args+=(--speculative-config "$SPECULATIVE_CONFIG") ;;
+esac
 if [ -n "$EXTRA_VLLM_ARGS" ]; then
   # Deliberate word split so .env can carry several flags in one string.
   read -r -a extra <<< "$EXTRA_VLLM_ARGS"
