@@ -22,14 +22,16 @@ streaming, and image input.
 
 v1.4.0 replaces native MTP=1 with the external
 [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
-drafter (`k=3`, block rejection) with a private **FP8 draft LM head** (leaving
-the BF16 target LM head unchanged) via a hash-checked startup patch
-(`tools/apply_dflash2_taps.py`). It reaches **75.49 tok/s** after a cold
-restart on realistic agent turns (75.75 tok/s first screen), **14.6% faster
-than v1.3.0** and **2.30x v1.0.0**, with **90.09 tok/s** greedy code,
-**73.69 to 91.92 tok/s** on 4K to 100K long-context decode, and **240.64 tok/s**
-total across 8 concurrent requests. Full fixed quality passed against the
-v1.0.0 baseline (code 4/4, tools 6/6, needles 3/3, 1 loop).
+drafter (`k=3`, block rejection) with a private **FP8 draft LM head** and
+**NVFP4 weight-only** online quantization on the drafter's 10 MLP matrices plus
+`fc` (leaving the target weights and BF16 target LM head unchanged) via a
+hash-checked startup patch (`tools/apply_dflash2_taps.py`). It reaches
+**80.40 tok/s** after a cold restart on realistic agent turns (80.15 tok/s
+first screen), **22.0% faster than v1.3.0** and **2.45x v1.0.0**, with
+**93.33 tok/s** greedy code, **76.43 to 96.48 tok/s** on 4K to 100K
+long-context decode, and **241.78 tok/s** total across 8 concurrent requests.
+Full fixed quality passed against the v1.0.0 baseline with **0 loops** (code
+4/4, tools 6/6, needles 3/3).
 
 v1.3.0 adds an FP8 copy of the MTP draft LM head, leaving the BF16 target
 head unchanged. It reaches **65.89 tok/s** after a cold restart on
@@ -77,20 +79,20 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 | Metric | v1.0.0 | v1.1.0 | v1.2.0 | v1.3.0 | v1.4.0 (unreleased) |
 |---|---|---|---|---|---|
-| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 | 48.96 / 52.78 / 50.71 | 53.26 / 59.17 / 57.53 | 58.71 / 65.96 / 65.20 | **65.75 / 90.09 / 76.36 tok/s** |
-| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 | 45.61 / 47.28 / 48.88 | 50.78 / 55.16 / 55.86 | 57.16 / 61.93 / 60.29 | **63.65 / 74.15 / 83.65 tok/s** |
-| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | 58.49 tok/s | 65.89 tok/s | **75.49 tok/s** |
-| 4 / 8 requests at once, total | 110.86 / 172.20 | 137.77 / 209.59 | 146.83 / 224.20 | 152.05 / 227.93 | **162.30 / 240.64 tok/s** |
-| GPU KV cache capacity (tokens) | 2,078,574 | 1,752,706 | 1,788,269 | 1,765,915 | **1,819,644** |
+| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 | 48.96 / 52.78 / 50.71 | 53.26 / 59.17 / 57.53 | 58.71 / 65.96 / 65.20 | **70.09 / 93.33 / 79.40 tok/s** |
+| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 | 45.61 / 47.28 / 48.88 | 50.78 / 55.16 / 55.86 | 57.16 / 61.93 / 60.29 | **63.29 / 81.93 / 68.66 tok/s** |
+| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | 58.49 tok/s | 65.89 tok/s | **80.40 tok/s** |
+| 4 / 8 requests at once, total | 110.86 / 172.20 | 137.77 / 209.59 | 146.83 / 224.20 | 152.05 / 227.93 | **168.58 / 241.78 tok/s** |
+| GPU KV cache capacity (tokens) | 2,078,574 | 1,752,706 | 1,788,269 | 1,765,915 | **1,833,087** |
 | Agent tool calls | 8/8 | 8/8 | 8/8 | 8/8 | **8/8** |
 
 Matched uncached prompt lengths (decode tok/s; all needles found):
 
 | Actual input tokens | v1.1.0 | v1.2.0 | v1.3.0 | v1.4.0 (unreleased) |
 |---:|---:|---:|---:|---:|
-| 4,008 | 52.09 | 59.55 | 64.35 | **91.92** |
-| 32,004 | 48.69 | 59.36 | 60.72 | **73.69** |
-| 99,949 | 48.53 | 58.08 | 61.53 | **76.50** |
+| 4,008 | 52.09 | 59.55 | 64.35 | **96.48** |
+| 32,004 | 48.69 | 59.36 | 60.72 | **87.36** |
+| 99,949 | 48.53 | 58.08 | 61.53 | **76.43** |
 
 <details><summary><b>Method</b></summary>
 

@@ -1,15 +1,15 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 2:15 PM ET
+Updated: 2026-12-04 2:45 PM ET
 Active branch: `release/v1.1` (`v1.4.0`, unreleased)
 Shipped on `main`: `v1.3.0` (PR #5, commit `3db1f7f`)
 
 ## Current Best Recipe
 
-- **Version and last keep:** `T45`, `v1.4.0` candidate, GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) with a private **FP8 draft LM head** (`draft_lm_head_quantization: "fp8"`, target LM head BF16) via `tools/apply_dflash2_taps.py` and BF16 KV.
-- **Realistic single-stream decode:** `75.75` first boot and **75.49 tok/s** cold replay (mean 77.72, sd 5.64, turn-2 median **74.06** vs 64.08) versus `65.89 tok/s` on v1.3.0 (**+14.6%**, **+6.5%** vs T43a, **2.30x** v1.0.0). Full quality passed against v1.0.0 (`code 4/4`, `tools 6/6`, `needles 3/3`, `list300 0/3`, `loops 1`); `8/8` realistic tools; `53.1%` cold acceptance (`2.59` tokens/round).
-- **Quick bench, cold replay:** prose, code and image **65.75 / 90.09 / 76.36 tok/s** greedy; **63.65 / 74.15 / 83.65 tok/s** sampled.
-- **Long-context decode, cold replay:** **91.92 / 73.69 / 76.50 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **162.30 / 240.64 tok/s**. KV pool: **1,819,644 tokens** (6.94x at 262K).
+- **Version and last keep:** `T46`, `v1.4.0` candidate, GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) with a private **FP8 draft LM head** and **NVFP4 weight-only** online quantization on the drafter's 10 MLP layers + `fc` (target weights and BF16 target LM head untouched) via `tools/apply_dflash2_taps.py` and BF16 KV.
+- **Realistic single-stream decode:** `80.15` first boot and **80.40 tok/s** cold replay (mean 82.21, sd 7.97, turn-2 median **76.66** vs 64.08) versus `65.89 tok/s` on v1.3.0 (**+22.0%**, **+6.5%** vs T45, **2.45x** v1.0.0). Full quality passed against v1.0.0 with **0 loops** (`code 4/4`, `tools 6/6`, `needles 3/3`, `list300 0/3`, `loops 0`); `8/8` realistic tools; `55.5%` cold acceptance (`2.66` tokens/round).
+- **Quick bench, cold replay:** prose, code and image **70.09 / 93.33 / 79.40 tok/s** greedy; **63.29 / 81.93 / 68.66 tok/s** sampled.
+- **Long-context decode, cold replay:** **96.48 / 87.36 / 76.43 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **168.58 / 241.78 tok/s**. KV pool: **1,833,087 tokens** (6.99x at 262K).
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
 - **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
