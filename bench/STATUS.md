@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 4:18 AM ET
+Updated: 2026-12-04 4:49 AM ET
 Active branch: `release/v1.1` (`v1.3.0`, unreleased)
 Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
 
@@ -14,7 +14,8 @@ Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
 - **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
 - **T03 re-check (2026-12-04 2:15 AM ET inbox request):** T01 30/30, T03 25/30 across five alternating cold pairs. On the no-tool case T01 passed 5/5; T03 answered correctly but added an unwanted `create_event` call on all five replays (0/5). Both arms passed every other case 5/5. T03 remains rejected.
-- **Top-priority next trial (2026-12-04 4:05 AM ET inbox request):** Try the pinned RadixArk DFlash2 drafter on vLLM with the GDN-only target. Stock startup (`T09`) rejects DFlash2 in the Qwen4Exp config validator before weight loading. The next smoke test adds the required target hidden-state capture; DFlash2 is not part of this release candidate.
+- **DFlash2 (2026-12-04 4:05 AM ET inbox request):** Stock vLLM rejects this Qwen4Exp combination. A local overlay serves and passes all 9 functional checks. Learned next-attention taps reached 67.60 realistic tok/s, +2.6% vs native MTP, with 4/8 generated greedy matches against a same-target no-spec control. Experimental only; not kept.
+- **Next:** `T13` tests MTP depth 2 on the new GDN and draft-head FP8 baseline. v1.3.0 still defaults to MTP depth 1.
 - **Competitor inbox:** Read the 2026-12-04 12:50 AM ET entry and its 1:05 AM ET correction. Official FP8 weights leave the target projections in BF16; they are not used for T03.
 
 ## Public GB10 Survey (2026-12-03, next re-survey in 6h)
