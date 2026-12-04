@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.6.0 (unreleased)
+
+Trim the DFlash2 drafter's FP8 LM head from 248,320 rows to **98,304 rows**
+(top 98,028 BPE merge ranks plus all 276 special tokens, `T51a`) while keeping
+the target verifier on the full 248,320-row FP8 LM head (`T47`) and NVFP4
+weight-only draft MLP + `fc` (`T46`) via `tools/apply_dflash2_taps.py`.
+
+- Realistic agent decode: 88.70 tok/s first screen and **88.37 tok/s** after a
+  cold restart (mean 91.21, sd 8.04), up **3.9%** from v1.5.0 and **2.70x**
+  v1.0.0. Tool calls 8/8, zero degenerated trajectories, 55.1% cold acceptance
+  (2.65 emitted tokens/round, zero acceptance loss vs v1.5.0's 54.9%).
+- Cold quick prose/code/image medians: **82.90 / 109.03 / 83.00 tok/s** greedy
+  and **72.88 / 93.36 / 84.60 tok/s** sampled.
+- Cold context decode: **121.92 / 100.02 / 87.85 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
+  **180.70 / 255.88 tok/s**.
+- GPU KV cache capacity: **1,833,087 tokens** (6.99x concurrency at 262K).
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **0 loops, 0 warnings**: chain 10/10 (1.00), math 5/5
+  (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs v1.0.0
+  5/6), needles 3/3 (1.00), list300 **8/10** (score 0.4063, ok 8 / wrong 2 vs
+  v1.0.0 6/10, ok 6 / wrong 4). Functional checks passed 9/9 on both boots.
+
 ## v1.5.0 (2026-12-04)
 
 Quantize the shared DFlash2 and target verifier LM head to FP8 (T45 + T47)

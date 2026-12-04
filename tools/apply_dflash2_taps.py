@@ -16,6 +16,7 @@ CONFIG_PATH = SITE / "model_executor/models/config.py"
 MODEL_PATH = SITE / "models/qwen4_exp/nvidia/model.py"
 DFLASH_CFG_PATH = SITE / "v1/worker/gpu/spec_decode/dflash/config.py"
 DFLASH_UTILS_PATH = SITE / "v1/worker/gpu/spec_decode/dflash/utils.py"
+DFLASH_MODEL_PATH = SITE / "model_executor/models/qwen3_dflash2.py"
 SPEC_CFG_PATH = SITE / "config/speculative.py"
 SPECULATOR_CFG_PATH = SITE / "v1/worker/gpu/spec_decode/speculator_config.py"
 
@@ -23,6 +24,7 @@ CONFIG_SHA256 = "307e3633a8449cf0f401e976e3247a69504f9061be2eb7894b62b5af5e03848
 MODEL_SHA256 = "7231086ca7f183da3806f30ffc9eb4f9e697c81e6471c206a715fcd2dd8a18cb"
 DFLASH_CFG_SHA256 = "4f4d7187f4c8f78572c361cc7acf5e02252e5dd6e439295f4867d48d2a1c0160"
 DFLASH_UTILS_SHA256 = "5ed8574db58d9c4799ec75b097bcf54693875f8896546cdad4819ca375bb3285"
+DFLASH_MODEL_SHA256 = "ad979f22cd9bfeae8ee4ba640ac4f26f319264f915e8af869f693c5b9363137f"
 SPEC_CFG_SHA256 = "30c9d65f39c752d7af58db67d22373f809caf76f4a086eaf6a3295f951aa08a2"
 SPECULATOR_CFG_SHA256 = "09da962d6b9848e012415782d4c92669c83c4b6578c78c8942b4983f7a6f1389"
 MARKER = "# [qwen4-spark-dflash2-taps]"
@@ -207,24 +209,98 @@ def patch_dflash_draft_head() -> None:
             "        if draft_lm_head is not None:\n"
             "            del dflash_model.lm_head\n"
             "        dflash_model.lm_head = target_lm_head",
-            "    draft_head = share_target_lm_head(\n"
+            "    raw_target_head = get_target_lm_head(target_model, target_language_model)\n"
+            "    verifier_fp8_head = share_target_lm_head(\n"
             "        dflash_model,\n"
-            "        get_target_lm_head(target_model, target_language_model),\n"
+            "        raw_target_head,\n"
             "        speculative_config.draft_lm_head_quantization,\n"
             '        can_share=not getattr(dflash_model.config, "has_own_lm_head", False),\n'
             "    )\n"
-            '    if draft_head is not None and speculative_config.draft_lm_head_quantization == "fp8":\n'
+            '    if verifier_fp8_head is not None and speculative_config.draft_lm_head_quantization == "fp8":\n'
+            "        import os, torch\n"
+            "        from vllm.model_executor.layers.vocab_parallel_embedding import ParallelLMHead\n"
+            "        from vllm.model_executor.layers.logits_processor import LogitsProcessor\n"
+            "        from vllm.model_executor.layers.quantization.online.lm_head import _LM_HEAD_METHODS\n"
+            "        from vllm.utils.torch_utils import set_default_torch_dtype\n"
             '        if hasattr(target_language_model, "lm_head"):\n'
             "            del target_language_model.lm_head\n"
-            "            target_language_model.lm_head = draft_head\n"
+            "            target_language_model.lm_head = verifier_fp8_head\n"
             '        elif hasattr(target_model, "lm_head"):\n'
             "            del target_model.lm_head\n"
-            "            target_model.lm_head = draft_head\n"
-            '        print("apply_dflash2_taps.py: shared FP8 lm_head for verifier and draft", flush=True)',
+            "            target_model.lm_head = verifier_fp8_head\n"
+            '        trim_n = int(os.environ.get("QWEN4_DFLASH_TRIM_VOCAB", "98304"))\n'
+            "        full_v = raw_target_head.weight.shape[0]\n"
+            "        if 0 < trim_n < full_v:\n"
+            "            spec_start = 248044\n"
+            "            n_spec = max(0, full_v - spec_start)\n"
+            "            n_bpe = trim_n - n_spec\n"
+            "            d2t_ids = torch.cat([\n"
+            "                torch.arange(0, n_bpe, dtype=torch.long, device=raw_target_head.weight.device),\n"
+            "                torch.arange(spec_start, full_v, dtype=torch.long, device=raw_target_head.weight.device),\n"
+            "            ])\n"
+            "            dtype = raw_target_head.weight.dtype\n"
+            "            trimmed_bf16 = raw_target_head.weight.data[d2t_ids].contiguous()\n"
+            "            with set_default_torch_dtype(dtype):\n"
+            "                draft_trimmed = ParallelLMHead(\n"
+            "                    trim_n,\n"
+            "                    raw_target_head.embedding_dim,\n"
+            "                    params_dtype=dtype,\n"
+            "                    org_num_embeddings=trim_n,\n"
+            "                    padding_size=128,\n"
+            '                    prefix=raw_target_head.prefix + ".trimmed",\n'
+            "                    disable_tp=True,\n"
+            '                    quant_method=_LM_HEAD_METHODS["fp8"](),\n'
+            "                )\n"
+            "            draft_trimmed.weight = torch.nn.Parameter(trimmed_bf16, requires_grad=False)\n"
+            "            draft_trimmed.quant_method.process_weights_after_loading(draft_trimmed)\n"
+            "            for p in draft_trimmed.parameters(recurse=False):\n"
+            '                if hasattr(p, "weight_loader"):\n'
+            "                    del p.weight_loader\n"
+            "            dflash_model.lm_head = draft_trimmed\n"
+            "            dflash_model._d2t_ids = d2t_ids\n"
+            "            draft_cfg = dflash_model.config.dflash_config\n"
+            '            softcap = float(draft_cfg.get("final_logit_softcapping") or 0.0)\n'
+            "            dflash_model.candidate_logits_processor = LogitsProcessor(\n"
+            "                trim_n,\n"
+            '                scale=float(draft_cfg.get("output_multiplier", 1.0)),\n'
+            "                soft_cap=softcap if softcap > 0 else None,\n"
+            "            )\n"
+            '            print(f"apply_dflash2_taps.py: verifier=FP8({full_v}) draft=FP8_trimmed({trim_n})", flush=True)\n'
+            "        else:\n"
+            '            print("apply_dflash2_taps.py: shared FP8 lm_head for verifier and draft", flush=True)',
             "dflash/utils.py share_target_lm_head",
         )
         compile(utils_text, str(DFLASH_UTILS_PATH), "exec")
         DFLASH_UTILS_PATH.write_text(utils_text)
+
+    dflash_model_text = DFLASH_MODEL_PATH.read_text()
+    if "_d2t_ids" not in dflash_model_text:
+        if sha256_file(DFLASH_MODEL_PATH) != DFLASH_MODEL_SHA256:
+            raise SystemExit(
+                f"unexpected {DFLASH_MODEL_PATH} sha256: {sha256_file(DFLASH_MODEL_PATH)}"
+            )
+        dflash_model_text = replace_once(
+            dflash_model_text,
+            "    def compute_candidates(\n"
+            "        self, hidden_states: torch.Tensor\n"
+            "    ) -> tuple[torch.Tensor, torch.Tensor]:\n"
+            "        return self.candidate_logits_processor.get_top_k_tokens(\n"
+            "            self.lm_head, hidden_states, self.model.candidate_selector.top_k\n"
+            "        )",
+            "    def compute_candidates(\n"
+            "        self, hidden_states: torch.Tensor\n"
+            "    ) -> tuple[torch.Tensor, torch.Tensor]:\n"
+            "        ids, unary = self.candidate_logits_processor.get_top_k_tokens(\n"
+            "            self.lm_head, hidden_states, self.model.candidate_selector.top_k\n"
+            "        )\n"
+            '        d2t = getattr(self, "_d2t_ids", None)\n'
+            "        if d2t is not None:\n"
+            "            ids = d2t[ids]\n"
+            "        return ids, unary",
+            "qwen3_dflash2.py compute_candidates",
+        )
+        compile(dflash_model_text, str(DFLASH_MODEL_PATH), "exec")
+        DFLASH_MODEL_PATH.write_text(dflash_model_text)
 
 
 def patch_draft_quantization_config() -> None:
