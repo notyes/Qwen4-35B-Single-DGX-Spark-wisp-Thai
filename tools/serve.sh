@@ -6,6 +6,7 @@ set -euo pipefail
 MODEL_ID="${MODEL_ID:-RadixArk/Qwen4-35B-A3B-NVFP4}"
 MODEL_REVISION="${MODEL_REVISION:-7d83fac3c8f038eebf69d6373e332853fb5001a7}"
 MODEL_PATH="${MODEL_PATH:-}"
+GDN_FP8="${GDN_FP8:-1}"
 SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-Qwen4-35B-A3B}"
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8000}"
@@ -23,7 +24,13 @@ SPECULATIVE_CONFIG="${SPECULATIVE_CONFIG:-$DEFAULT_SPECULATIVE_CONFIG}"
 
 # Prefer a local snapshot path when it exists; otherwise serve the hub id.
 args=()
-if [ -n "$MODEL_PATH" ] && [ -f "$MODEL_PATH/config.json" ]; then
+if [ "$GDN_FP8" = "1" ]; then
+  MODEL_TARGET=/derived-models/radixark-7d83fac3c8f0-gdn-fp8
+  if [ ! -f "$MODEL_TARGET/config.json" ] || [ ! -f "$MODEL_TARGET/model.safetensors.index.json" ]; then
+    echo 'serve.sh: GDN FP8 weights missing; run ./start.sh or set GDN_FP8=0' >&2
+    exit 1
+  fi
+elif [ -n "$MODEL_PATH" ] && [ -f "$MODEL_PATH/config.json" ]; then
   MODEL_TARGET="$MODEL_PATH"
 else
   MODEL_TARGET="$MODEL_ID"

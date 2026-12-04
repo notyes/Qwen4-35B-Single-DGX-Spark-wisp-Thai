@@ -24,6 +24,10 @@ KERNEL_CACHE="${KERNEL_CACHE:-~/.cache/qwen4-vllm}"
 KERNEL_CACHE="${KERNEL_CACHE/#\~/$HOME}"
 mkdir -p "$KERNEL_CACHE"/{vllm,flashinfer,triton}
 
+if [ "${GDN_FP8:-1}" = "1" ]; then
+  ./tools/prepare-gdn-fp8.sh
+fi
+
 # Drop page cache before boot: weight loading plus page cache has driven
 # MemFree low enough to hard-freeze another GB10 even with MemAvailable OK.
 sync
