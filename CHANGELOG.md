@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.3.0 (unreleased)
+## v1.3.0 (2026-12-04)
 
 Quantize only the built-in MTP draft LM head to FP8. The target LM head
 and KV stay BF16, and the GDN-only conversion is unchanged.

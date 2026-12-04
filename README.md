@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.2.0: 58 tok/s on agent turns, 1.79x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 58.5 tok/s). 53 tok/s on prose and 59 tok/s on code at temperature 0, 224 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.3.0: 66 tok/s on agent turns, 2.01x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 65.9 tok/s). 59 tok/s on prose and 66 tok/s on code at temperature 0, 228 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://x.com/iamprestonlogan"><img alt="Follow @iamprestonlogan on X" src="https://img.shields.io/badge/Follow-%40iamprestonlogan-000000?style=for-the-badge&logo=x&logoColor=white"></a>
 </p>
 
-**v1.3.0 (unreleased)**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+**v1.3.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
 (35B total, 3B active MoE, natively multimodal, 262K context) on **one NVIDIA
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
@@ -28,18 +28,18 @@ lossy weight conversion, not a byte-identical output guarantee.
 
 v1.3.0 adds an FP8 copy of the MTP draft LM head, leaving the BF16 target
 head unchanged. It reaches **65.89 tok/s** after a cold restart on
-realistic agent turns, **12.7% faster than v1.2.0**. All fixed greedy model
+realistic agent turns, **12.7% faster than v1.2.0** and 2.01x v1.0.0. All fixed greedy model
 payloads matched v1.2.0; the only raw difference was a generated tool-call
 ID. The full fixed quality gate matched v1.2.0 as well.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0, v1.1.0, then v1.2.0. English prose 33.5, 49.0, 53.3. Code 33.3, 52.8, 59.2. Prose about an image 33.2, 50.7, 57.5. Agent turns, sampled with tools, 32.8, 51.7, 58.5. 4 requests at once, total, 110.9, 137.8, 146.8. 8 requests at once, total, 172.2, 209.6, 224.2." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0, v1.1.0, v1.2.0, then v1.3.0. English prose 33.5, 49.0, 53.3, 58.7. Code 33.3, 52.8, 59.2, 66.0. Prose about an image 33.2, 50.7, 57.5, 65.2. Agent turns, sampled with tools, 32.8, 51.7, 58.5, 65.9. 4 requests at once, total, 110.9, 137.8, 146.8, 152.1. 8 requests at once, total, 172.2, 209.6, 224.2, 227.9." src="media/speed-chart-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0, v1.1.0, then v1.2.0. 60-step chain 3 of 3 for all. Math 5 of 5 for all. Code 3 of 4 for all. Tool calls 5 of 6, 6 of 6, 6 of 6. Long-context needle 3 of 3 for all. 300-item list copy 0 of 3, 0 of 3, 1 of 3." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0, v1.1.0, v1.2.0, then v1.3.0. 60-step chain 3 of 3 for all. Math 5 of 5 for all. Code 3 of 4 for all. Tool calls 5 of 6, then 6 of 6 for the rest. Long-context needle 3 of 3 for all. 300-item list copy 0 of 3, 0 of 3, 1 of 3, 1 of 3." src="media/quality-chart-light.png">
 </picture>
 
 ## Quickstart
@@ -70,7 +70,7 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 ## Speed (measured on the recipe defaults)
 
-| Metric | v1.0.0 | v1.1.0 | v1.2.0 | v1.3.0 (unreleased) |
+| Metric | v1.0.0 | v1.1.0 | v1.2.0 | v1.3.0 |
 |---|---|---|---|---|
 | Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 | 48.96 / 52.78 / 50.71 | 53.26 / 59.17 / 57.53 | **58.71 / 65.96 / 65.20 tok/s** |
 | Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 | 45.61 / 47.28 / 48.88 | 50.78 / 55.16 / 55.86 | **57.16 / 61.93 / 60.29 tok/s** |
@@ -81,7 +81,7 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 Matched uncached prompt lengths (decode tok/s; all needles found):
 
-| Actual input tokens | v1.1.0 | v1.2.0 | v1.3.0 (unreleased) |
+| Actual input tokens | v1.1.0 | v1.2.0 | v1.3.0 |
 |---:|---:|---:|---:|
 | 4,008 | 52.09 | 59.55 | **64.35** |
 | 32,004 | 48.69 | 59.36 | **60.72** |
@@ -116,7 +116,7 @@ To get v1.2.0 draft behavior, pass the same JSON without
 `draft_lm_head_quantization`.
 Set `SPECULATIVE_CONFIG=off` to disable MTP independently of GDN quantization,
 or pass your own JSON. To return to the v1.0.0 settings, disable both MTP and
-`GDN_FP8`. The v1.2.0 KV pool fits about 6.8 full 262K contexts.
+`GDN_FP8`. The v1.3.0 KV pool (1,765,915 tokens) fits about 6.7 full 262K contexts.
 
 ## Exact versions and pins
 
