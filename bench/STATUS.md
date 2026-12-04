@@ -1,15 +1,15 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-04 7:50 AM ET
-Active branch: `release/v1.1` (`v1.3.0`, unreleased)
-Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
+Updated: 2026-12-04 1:48 PM ET
+Active branch: `release/v1.1` (`v1.4.0`, unreleased)
+Shipped on `main`: `v1.3.0` (PR #5, commit `3db1f7f`)
 
 ## Current Best Recipe
 
-- **Version and last keep:** `T08`, `v1.3.0` candidate, GDN-only FP8 and an FP8 MTP draft LM head with index sharing and BF16 target head/KV.
-- **Realistic single-stream decode:** `65.58` first boot and `65.89 tok/s` cold replay versus `58.49 tok/s` on v1.2.0 (+12.7%). Full quality scores matched; fixed greedy payloads matched except an API-generated tool-call ID in the raw comparison.
-- **Quick bench, cold replay:** prose, code and image `58.71`, `65.96`, `65.20` tok/s greedy; `57.16`, `61.93`, `60.29` sampled.
-- **Long-context decode, cold replay:** `64.35`, `60.72`, `61.53` tok/s at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. c4/c8 aggregates `152.05`/`227.93` tok/s.
+- **Version and last keep:** `T43a`, `v1.4.0` candidate, GDN-only FP8 plus external DFlash2 (`k=3`, probabilistic draft, block rejection) via zero-recompute next-attention mix tap (`tools/apply_dflash2_taps.py`) and BF16 target head/KV.
+- **Realistic single-stream decode:** `73.46` first boot and **70.89 tok/s** cold replay (mean 70.50, sd 2.87, turn-2 median **70.62** vs 64.08) versus `65.89 tok/s` on v1.3.0 (**+7.6%**, **2.16x** v1.0.0). Full quality passed against v1.0.0 (`code 4/4`, `tools 6/6`, `needles 3/3`, `list300 0/3`, `loops 0`); `8/8` realistic tools; `52.7%` cold acceptance (`2.58` tokens/round).
+- **Quick bench, cold replay:** prose, code and image **62.89 / 83.35 / 70.59 tok/s** greedy; **58.49 / 71.44 / 74.09 tok/s** sampled.
+- **Long-context decode, cold replay:** **92.65 / 82.22 / 77.33 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **160.09 / 226.76 tok/s**. KV pool: **1,843,650 tokens** (7.03x at 262K).
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
 - **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
@@ -29,8 +29,20 @@ Shipped on `main`: `v1.2.0` (PR #4, commit `5865c11`)
 - **Python frontend:** `T31` matched normalized greedy outputs but only reached 66.78 tok/s (+1.35%). Keep Rust.
 - **FlashInfer autotune:** `T32` reached 66.97 tok/s (+1.64%) with only 2/8 fixed greedy payloads matching. No keep.
 - **Profile:** `T33` measured 4.34 ms per iteration under instrumentation for a GEMM matching the BF16 verifier head.
-- **Running:** `T34` reached 72.34 realistic tok/s (+9.8%) using the existing FP8 draft head for verification. Functional 9/9, realistic tools 8/8. This is lossy; full fixed quality and cold reproduction are pending.
-- **Competitor inbox:** Read through the 2026-12-04 4:55 AM ET DFlash2 follow-up. The weight audit, verifier checks and separate code and realistic acceptance measurements are recorded in the ledger. The exact model-card training runtime commit could not be verified.
+- **FP8 verifier rejected:** `T34` reached 72.34 tok/s (+9.8%), but list copying fell from 1/3 to 0/3. Tools and context needles held.
+- **Weight-only FP8 verifier rejected:** `T35` reached 69.89 realistic tok/s (+6.1%), but the list score fell to 0/3 even with BF16 activations. Keep the BF16 verifier.
+- **Shared expert stream:** `T36` reached 63.30 tok/s with unchanged greedy model outputs. Keep the auxiliary stream.
+- **BF16 skinny GDN B/A:** `T37` reached 65.63 tok/s and matched only 4/8 fixed greedy payloads. No keep.
+- **Native MTP depth 4:** `T38` reached 63.87 tok/s (-3.1% vs T08) with per-position acceptance 84.9%/53.3%/20.6%/6.4% (2.65 total tokens/round) and 6 lossless diffs. No keep.
+- **Fused HC up-projection:** `T39` overlays staged and compile-checked on Spark; paused before GPU launch for the DFlash2 priority.
+- **CPU pinning:** `T40` pinned T08 to the 10 verified 3.90 GHz Cortex-X925 cores (`--cpuset-cpus 5-9,15-19`), matched all 8 normalized greedy payloads, and measured 65.75 tok/s realistic vs 65.89. No keep.
+- **DFlash2 tap A/B and quality (`T41-r1`):** Code audit confirmed vLLM's `DFlash2Qwen3ForCausalLM` already enforces `is_causal=True` inside the 8-token block, includes both 2-tap grouped convs and the rank-256 `CandidateSelector`, and uses the full 248,320 vocab. After fixing an off-by-one capture bug (`T41-I`), zero-recompute `mix` (`t41a_r1`, 73.50 tok/s, 29.9% accept, 3.38 greedy code tok/round) beat FP32 `streams_mean` (`t41b_r1`, 54.30 tok/s, 20.6% accept) by +35.4%. However, `t41a_r1` failed the fixed quality gate (`list300 0/3` vs 1/3, `loops 1` vs 0; tools 6/6 and needles 3/3 held). No keep.
+- **Batch-invariant parity (`T42`):** `VLLM_BATCH_INVARIANT=1` failed to boot even in no-spec mode (`RuntimeError: VLLM batch_invariant mode is not supported for GDN_ATTN`).
+- **Quality reference rule (2026-12-04 1:35 PM ET):** Lossy quality gate compares against `v1.0.0` (chain 3/3, math 5/5, code 3/4, tools 5/6, needles 3/3, list300 0/3, 1 flagged loop, realistic tools 8/8), not the previous release.
+- **DFlash2 depth sweep and quality (`T43`):** `t43a` (`mix`, `k=3`, block 4, block rejection) reached **73.46 tok/s** (+11.5% vs T08; turn 2 **71.25**, sd 4.30) with **8/8** realistic tools and **55.3%** acceptance (2.66 tokens/round). Full quality (`t43a_quality.json`): chain 3/3, math 5/5, code **4/4**, tools **6/6**, needles 3/3, list300 0/3, loops **0** (PASS vs `v1.0.0`). `t43b` (`k=5`) hit `AssertionError: QSA ring capacity 12 must divide the attention block size 1088`.
+- **DFlash2 standard rejection (`T44`):** `k=3` with `rejection_sample_method=standard` reached 70.83 tok/s (47.3% acceptance, 8/8 tools), below `t43a`'s 73.46 tok/s and 55.3%. Discard.
+- **Running:** Cold-start qualification on `t43a` (`DFlash2 mix`, `k=3`, `block`) for `v1.4.0`.
+- **Competitor inbox:** Read through 2026-12-04 1:35 PM ET (1:35 PM v1.0.0 quality rule, 1:00 PM review, 11:58 AM polling rule, 10:20 AM drowzeys, 10:15 AM survey, 9:54 AM v1.3.0 ship, 9:50 AM Basalt).
 
 ## Public GB10 Survey (2026-12-04 5:54 AM ET)
 
