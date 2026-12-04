@@ -6,6 +6,9 @@ set -euo pipefail
 MODEL_ID="${MODEL_ID:-RadixArk/Qwen4-35B-A3B-NVFP4}"
 MODEL_REVISION="${MODEL_REVISION:-7d83fac3c8f038eebf69d6373e332853fb5001a7}"
 MODEL_PATH="${MODEL_PATH:-}"
+DFLASH_MODEL_ID="${DFLASH_MODEL_ID:-RadixArk/Qwen4-35B-A3B-Dflash2}"
+DFLASH_MODEL_REVISION="${DFLASH_MODEL_REVISION:-cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}"
+DFLASH_MODEL_PATH="${DFLASH_MODEL_PATH:-/root/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}"
 GDN_FP8="${GDN_FP8:-1}"
 SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-Qwen4-35B-A3B}"
 HOST="${HOST:-0.0.0.0}"
@@ -17,10 +20,20 @@ INDEXER_KV_DTYPE="${INDEXER_KV_DTYPE:-bf16}"
 ENGRAM_DISK_OFFLOAD="${ENGRAM_DISK_OFFLOAD:-true}"
 DISABLE_FLASHINFER_AUTOTUNE="${DISABLE_FLASHINFER_AUTOTUNE:-1}"
 EXTRA_VLLM_ARGS="${EXTRA_VLLM_ARGS:-}"
-# MTP speculative decoding (built-in 1-layer MTP head). Empty = recipe default;
+# DFlash2 speculative decoding (k=3, block rejection). Empty = recipe default;
 # "off" disables it; any other value is passed verbatim as JSON.
-DEFAULT_SPECULATIVE_CONFIG='{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}'
-SPECULATIVE_CONFIG="${SPECULATIVE_CONFIG:-$DEFAULT_SPECULATIVE_CONFIG}"
+if [ -z "${SPECULATIVE_CONFIG:-}" ]; then
+  if [ -n "$DFLASH_MODEL_PATH" ] && [ -f "$DFLASH_MODEL_PATH/config.json" ]; then
+    DFLASH_TARGET="$DFLASH_MODEL_PATH"
+  else
+    DFLASH_TARGET="$(python3 -c 'import os; from huggingface_hub import snapshot_download; print(snapshot_download(os.environ["DFLASH_MODEL_ID"], revision=os.environ["DFLASH_MODEL_REVISION"]))')"
+  fi
+  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\"}"
+fi
+
+case "$SPECULATIVE_CONFIG" in
+  *'"dflash"'*) python3 /tools/apply_dflash2_taps.py ;;
+esac
 
 # Prefer a local snapshot path when it exists; otherwise serve the hub id.
 args=()

@@ -12,7 +12,7 @@
   <a href="https://x.com/iamprestonlogan"><img alt="Follow @iamprestonlogan on X" src="https://img.shields.io/badge/Follow-%40iamprestonlogan-000000?style=for-the-badge&logo=x&logoColor=white"></a>
 </p>
 
-**v1.3.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+**v1.4.0 (unreleased)**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
 (35B total, 3B active MoE, natively multimodal, 262K context) on **one NVIDIA
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
@@ -20,11 +20,16 @@ an OpenAI-compatible API.
 Verified working: chat with thinking on/off, tool calls with round trip, SSE
 streaming, and image input.
 
-v1.2.0 converts only the large GDN projection weights to block FP8 on the
-local Spark. With built-in MTP=1, it reaches **58.49 tok/s** on realistic
-agent turns after a cold restart, **13.1% faster than v1.1.0** and 1.79x
-v1.0.0. The fixed quality gate compared against v1.1.0 passed. This is a
-lossy weight conversion, not a byte-identical output guarantee.
+v1.4.0 replaces native MTP=1 with the external
+[RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
+drafter (`k=3`, block rejection) via a hash-checked startup patch
+(`tools/apply_dflash2_taps.py`) that taps each target layer's mixed attention
+input with zero extra hyper-connection compute. It reaches **70.89 tok/s**
+after a cold restart on realistic agent turns (73.46 tok/s first screen),
+**7.6% faster than v1.3.0** and **2.16x v1.0.0**, with **83.35 tok/s** greedy
+code and **77.33 to 92.65 tok/s** on 4K to 100K long-context decode. Full fixed
+quality passed against the v1.0.0 baseline (code 4/4, tools 6/6, needles 3/3,
+0 loops).
 
 v1.3.0 adds an FP8 copy of the MTP draft LM head, leaving the BF16 target
 head unchanged. It reaches **65.89 tok/s** after a cold restart on
@@ -70,22 +75,22 @@ The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
 ## Speed (measured on the recipe defaults)
 
-| Metric | v1.0.0 | v1.1.0 | v1.2.0 | v1.3.0 |
-|---|---|---|---|---|
-| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 | 48.96 / 52.78 / 50.71 | 53.26 / 59.17 / 57.53 | **58.71 / 65.96 / 65.20 tok/s** |
-| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 | 45.61 / 47.28 / 48.88 | 50.78 / 55.16 / 55.86 | **57.16 / 61.93 / 60.29 tok/s** |
-| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | 58.49 tok/s | **65.89 tok/s** |
-| 4 / 8 requests at once, total | 110.86 / 172.20 | 137.77 / 209.59 | 146.83 / 224.20 | **152.05 / 227.93 tok/s** |
-| GPU KV cache capacity (tokens) | 2,078,574 | 1,752,706 | 1,788,269 | 1,765,915 |
-| Agent tool calls | 8/8 | 8/8 | 8/8 | 8/8 |
+| Metric | v1.0.0 | v1.1.0 | v1.2.0 | v1.3.0 | v1.4.0 (unreleased) |
+|---|---|---|---|---|---|
+| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 | 48.96 / 52.78 / 50.71 | 53.26 / 59.17 / 57.53 | 58.71 / 65.96 / 65.20 | **62.89 / 83.35 / 70.59 tok/s** |
+| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 | 45.61 / 47.28 / 48.88 | 50.78 / 55.16 / 55.86 | 57.16 / 61.93 / 60.29 | **58.49 / 71.44 / 74.09 tok/s** |
+| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | 58.49 tok/s | 65.89 tok/s | **70.89 tok/s** |
+| 4 / 8 requests at once, total | 110.86 / 172.20 | 137.77 / 209.59 | 146.83 / 224.20 | 152.05 / 227.93 | **160.09 / 226.76 tok/s** |
+| GPU KV cache capacity (tokens) | 2,078,574 | 1,752,706 | 1,788,269 | 1,765,915 | **1,843,650** |
+| Agent tool calls | 8/8 | 8/8 | 8/8 | 8/8 | **8/8** |
 
 Matched uncached prompt lengths (decode tok/s; all needles found):
 
-| Actual input tokens | v1.1.0 | v1.2.0 | v1.3.0 |
-|---:|---:|---:|---:|
-| 4,008 | 52.09 | 59.55 | **64.35** |
-| 32,004 | 48.69 | 59.36 | **60.72** |
-| 99,949 | 48.53 | 58.08 | **61.53** |
+| Actual input tokens | v1.1.0 | v1.2.0 | v1.3.0 | v1.4.0 (unreleased) |
+|---:|---:|---:|---:|---:|
+| 4,008 | 52.09 | 59.55 | 64.35 | **92.65** |
+| 32,004 | 48.69 | 59.36 | 60.72 | **82.22** |
+| 99,949 | 48.53 | 58.08 | 61.53 | **77.33** |
 
 <details><summary><b>Method</b></summary>
 
@@ -106,17 +111,25 @@ Chart sources: `media/*.html`.
 
 ### Speculative decoding knob
 
-MTP is on by default. Leaving `SPECULATIVE_CONFIG` empty in `.env` uses:
+DFlash2 (`k=3`, block rejection) is on by default. Leaving `SPECULATIVE_CONFIG`
+empty in `.env` resolves the pinned `RadixArk/Qwen4-35B-A3B-Dflash2` snapshot
+and uses:
+
+```json
+{"method":"dflash","model":"<DFLASH_MODEL>","num_speculative_tokens":3,"draft_sample_method":"probabilistic","rejection_sample_method":"block"}
+```
+
+To use the v1.3.0 built-in MTP=1 head instead (no external drafter download),
+set `SPECULATIVE_CONFIG` in `.env` to:
 
 ```json
 {"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}
 ```
 
-To get v1.2.0 draft behavior, pass the same JSON without
-`draft_lm_head_quantization`.
-Set `SPECULATIVE_CONFIG=off` to disable MTP independently of GDN quantization,
-or pass your own JSON. To return to the v1.0.0 settings, disable both MTP and
-`GDN_FP8`. The v1.3.0 KV pool (1,765,915 tokens) fits about 6.7 full 262K contexts.
+Set `SPECULATIVE_CONFIG=off` to disable speculation independently of GDN
+quantization, or pass your own JSON. To return to the v1.0.0 settings, disable
+both speculation and `GDN_FP8`. The v1.4.0 KV pool (1,843,650 tokens) fits
+about 7.0 full 262K contexts.
 
 ## Exact versions and pins
 
@@ -125,6 +138,7 @@ or pass your own JSON. To return to the v1.0.0 settings, disable both MTP and
 | Image | `vllm/vllm-openai:qwen4-arm64-cu132` |
 | Image digest | `sha256:d835af2c76ac370346ada7d8e8e61152fbf0a401b03f7732be3039fb49951d67` |
 | Model | `RadixArk/Qwen4-35B-A3B-NVFP4` @ `7d83fac3c8f038eebf69d6373e332853fb5001a7` |
+| Drafter | `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7` |
 | vLLM | `0.1.dev26393+gf247de72b` |
 | PyTorch | 2.14.0+cu132 |
 | CUDA | 13.2 |
