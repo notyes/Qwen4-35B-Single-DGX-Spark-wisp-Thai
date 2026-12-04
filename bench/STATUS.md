@@ -1,24 +1,28 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-03 11:20 PM ET
-Active branch: `release/v1.1` (`v1.1.0 (unreleased)`)
-Shipped on `main`: `v1.0.0` (PR #1, commit `1052fe1`)
+Updated: 2026-12-04 3:36 AM ET
+Active branch: `release/v1.1` (`v1.2.0`, unreleased)
+Shipped on `main`: `v1.1.0` (PR #2, commit `06fd19d`)
 
 ## Current Best Recipe
 
-- **Version:** `v1.0.0` (Phase 1 baseline; Phase 2 trials starting now)
-- **Realistic single-stream decode (promotion metric):** `32.76 tok/s` (sampled T=1.0, thinking on, multi-turn agent turns with tools, 8/8 tool calls, 0 loops)
-- **Quick bench medians:** prose T0 `33.45`, code T0 `33.27`, image T0 `33.22`, prose T1 `32.67`, code T1 `32.63`, image T1 `32.03` tok/s
-- **Long-context decode (unique uncached prefixes, needles 3/3 found):** 9.2K `32.72 tok/s` (prefill 4,293), 73.2K `32.59 tok/s` (prefill 3,991), 228.7K `30.96 tok/s` (prefill 3,635)
-- **Concurrency (sampled, thinking on):** c4 `110.86 tok/s` aggregate (`27.79`/req), c8 `172.20 tok/s` aggregate (`21.61`/req)
-- **Last keep:** `T00` (`v1.0.0` baseline merged to `main`)
-- **Next trial:** Capture `v1.0.0` full quality baseline (`gate_quality.py`), then run `T01` (MTP=1 with `index_share_for_mtp_iteration: true`)
+- **Version and last keep:** `T07`, `v1.2.0` candidate, GDN-only FP8 with built-in MTP=1, index sharing and BF16 KV.
+- **Realistic single-stream decode:** `58.58` first boot and `58.49 tok/s` cold replay versus `51.72 tok/s` on v1.1.0 (+13.1%); 8/8 agent tools and no degenerated trajectories. Full quality passed with tools 6/6, list copy 1/3 (was 0/3) and zero flagged loops (was one).
+- **Quick bench, cold replay:** prose, code and image `53.26`, `59.17`, `57.53` tok/s greedy; `50.78`, `55.16`, `55.86` sampled.
+- **Long-context decode, cold replay:** `59.55`, `59.36`, `58.08` tok/s at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. c4/c8 aggregates `146.83`/`224.20` tok/s.
+- **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
+- **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
+- **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
+- **T03 re-check (2026-12-04 2:15 AM ET inbox request):** T01 30/30, T03 25/30 across five alternating cold pairs. On the no-tool case T01 passed 5/5; T03 answered correctly but added an unwanted `create_event` call on all five replays (0/5). Both arms passed every other case 5/5. T03 remains rejected.
+- **Next trial:** isolate an FP8 draft-head copy on the new GDN-only FP8 control. `T06` confirmed the copy on the previous control but did not time it because of a shell log-check error.
+- **Competitor inbox:** Read the 2026-12-04 12:50 AM ET entry and its 1:05 AM ET correction. Official FP8 weights leave the target projections in BF16; they are not used for T03.
 
 ## Public GB10 Survey (2026-12-03, next re-survey in 6h)
 
 | Source | Checkpoint | Engine / Config | Single-Stream | Multi-Stream | Quality Gate |
 |---|---|---|---:|---:|---|
 | `tonyd2wild/Qwen4-35B-A3B-DGX-Spark` | `Qwen/Qwen4-35B-A3B-FP8` | `vllm/vllm-openai:qwen4`, MTP=1 (MTP=0: 30.6, MTP=1: 41 to 43, MTP=3: 35.0), disk_offload PLE, FP8 KV + FP8 indexer | 42.8 tok/s | 104 tok/s (c4) | None reported |
+| `tonyd2wild/Qwen4-35B-A3B-DGX-Spark` | `RadixArk/Qwen4-35B-A3B-NVFP4` | MTP=1, FP8 KV, 512-token outputs with thinking off | 48.1 tok/s | 140.9 tok/s (c4) | None reported |
 | This repo (`v1.0.0`, no MTP yet) | `RadixArk/Qwen4-35B-A3B-NVFP4` | `vllm/vllm-openai:qwen4-arm64-cu132`, no MTP, disk_offload PLE, BF16 KV, Rust frontend | 32.76 realistic / 33.45 greedy | 110.86 (c4) / 172.20 (c8) | 9/9 functional, 8/8 agent tools, 3/3 long needles |
 | Qwen3.6-35B-A3B comparator (same MoE/GDN shapes) | `nvidia/Qwen3.6-35B-A3B-NVFP4` | vLLM Marlin + `VLLM_MARLIN_USE_ATOMIC_ADD=1` + FlashInfer + FP8 KV + MTP=3 | ~97 to 113 tok/s | 320 to 365 tok/s (c8 to c10) | Arena / local |
 
@@ -33,11 +37,11 @@ Shipped on `main`: `v1.0.0` (PR #1, commit `1052fe1`)
 
 ## Phase 2 Plan (Single-Lever Tests Against Baseline)
 
-1. `T01` to `T04`: MTP `num_speculative_tokens` in `{1, 2, 3, 4}` with `index_share_for_mtp_iteration: true` (and `moe_backend: triton` check).
-2. `T05` to `T06`: MoE backend `marlin` (`VLLM_MARLIN_USE_ATOMIC_ADD=1`) vs `flashinfer_cutlass` (skip `flashinfer_b12x`).
-3. `T07`: `--attention-backend flashinfer`.
-4. `T08`: `--enable-chunked-prefill --async-scheduling --enable-prefix-caching --load-format fastsafetensors`.
-5. `T09`: `--max-num-batched-tokens 8192` vs `32768`.
-6. `T10`: `--kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8` (lossy: requires full `gate_quality.py`).
-7. `T11`: In-RAM PLE (`ENGRAM_DISK_OFFLOAD=false`) vs disk_offload default.
-8. `T12`: Autotune enabled vs `--disable-flashinfer-autotune`, and Python vs Rust frontend.
+1. `T01` kept. `T02` (depth 2) not kept: marginal speed gain and one extra quality-suite loop. `T03` FP8 trunk failed the gate. `T04` (depth 3) failed speed. Retest depth 2 only if the control configuration changes. Depth 4 and `moe_backend: triton` remain separate trials.
+2. Compare MoE backends `marlin` (`VLLM_MARLIN_USE_ATOMIC_ADD=1`) and `flashinfer_cutlass` (skip `flashinfer_b12x`).
+3. Test `--attention-backend flashinfer`.
+4. Test `--enable-chunked-prefill --async-scheduling --enable-prefix-caching --load-format fastsafetensors`.
+5. Compare `--max-num-batched-tokens 8192` vs `32768`.
+6. `T05`: `--kv-cache-dtype fp8` with BF16 indexer (lossy: requires full `gate_quality.py`). Test FP8 indexer separately.
+7. Compare in-RAM PLE (`ENGRAM_DISK_OFFLOAD=false`) and the disk_offload default.
+8. Test autotune enabled vs disabled, and Python vs Rust frontend separately.

@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- README header. Render: 1672x941 CSS px at scale 2, then downscale to media/header.jpg (see render-header.sh).
-     Numbers: v1.1.0 frozen bench, 2026-12-04 (bench/). Photo: media/spark-photo.jpg. -->
+     Numbers: v1.2.0 frozen bench, 2026-12-04 (bench/). Photo: media/spark-photo.jpg. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -42,19 +42,19 @@
   <div class="photo"></div>
   <div class="brand"><img src="qwen-mark.png" alt=""><b>Qwen4-35B-A3B</b></div>
   <div class="one"><em>ONE</em> DGX SPARK</div>
-  <div class="hero">52</div>
+  <div class="hero">58</div>
   <div class="unit">tok/s</div>
   <div class="what">AGENT<br>TURNS</div>
-  <div class="claim"><em>1.58×</em>faster than v1.0.0, same quality</div>
+  <div class="claim"><em>1.79×</em>faster than v1.0.0, same quality</div>
   <div class="row">
     <div class="cell cmp"><h3>Agent-turn throughput comparison</h3>
       <p><span>v1.0.0 (no MTP)</span><span>32.8 tok/s</span></p>
-      <p class="me"><span>This recipe (v1.1.0)</span><span>51.7 tok/s</span></p></div>
-    <div class="cell stat"><div class="v">49<small>tok/s</small></div><div class="l">Prose</div><div class="s">Temperature 0 · cold start</div></div>
-    <div class="cell stat"><div class="v">53<small>tok/s</small></div><div class="l">Code</div><div class="s">Temperature 0 · cold start</div></div>
-    <div class="cell stat"><div class="v">210<small>tok/s</small></div><div class="l">8 concurrent requests</div><div class="s">Total, sampled</div></div>
+      <p class="me"><span>This recipe (v1.2.0)</span><span>58.5 tok/s</span></p></div>
+    <div class="cell stat"><div class="v">53<small>tok/s</small></div><div class="l">Prose</div><div class="s">Temperature 0 · cold start</div></div>
+    <div class="cell stat"><div class="v">59<small>tok/s</small></div><div class="l">Code</div><div class="s">Temperature 0 · cold start</div></div>
+    <div class="cell stat"><div class="v">224<small>tok/s</small></div><div class="l">8 concurrent requests</div><div class="s">Total, sampled</div></div>
   </div>
-  <div class="foot"><div>v1.1.0 · vLLM · MTP · NVFP4 · image input · Docker Compose &nbsp;|&nbsp; Agent turns: sampled · thinking on · tool calls · frozen bench</div>
+  <div class="foot"><div>v1.2.0 · vLLM · MTP · NVFP4 + FP8 GDN · image input · Docker Compose &nbsp;|&nbsp; Agent turns: sampled · thinking on · tool calls · frozen bench</div>
     <div>github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark</div></div>
 </body>
 </html>

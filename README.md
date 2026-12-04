@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.1.0: 52 tok/s on agent turns, 1.58x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 51.7 tok/s). 49 tok/s on prose and 53 tok/s on code at temperature 0, 210 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.2.0: 58 tok/s on agent turns, 1.79x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 58.5 tok/s). 53 tok/s on prose and 59 tok/s on code at temperature 0, 224 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://x.com/iamprestonlogan"><img alt="Follow @iamprestonlogan on X" src="https://img.shields.io/badge/Follow-%40iamprestonlogan-000000?style=for-the-badge&logo=x&logoColor=white"></a>
 </p>
 
-**v1.1.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+**v1.2.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
 (35B total, 3B active MoE, natively multimodal, 262K context) on **one NVIDIA
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
@@ -20,48 +20,66 @@ an OpenAI-compatible API.
 Verified working: chat with thinking on/off, tool calls with round trip, SSE
 streaming, and image input.
 
-v1.1.0 turns on the model's built-in MTP head for speculative decoding: about
-**1.58x faster** than v1.0.0 on realistic agent turns (51.7 vs 32.8 tok/s), with
-the same quality and effectively identical outputs.
+v1.2.0 converts only the large GDN projection weights to block FP8 on the
+local Spark. With built-in MTP=1, it reaches **58.49 tok/s** on realistic
+agent turns after a cold restart, **13.1% faster than v1.1.0** and 1.79x
+v1.0.0. The fixed quality gate compared against v1.1.0 passed. This is a
+lossy weight conversion, not a byte-identical output guarantee.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then v1.1.0. English prose 33.5 and 49.0. Code 33.3 and 52.8. Prose about an image 33.2 and 50.7. Agent turns, sampled with tools, 32.8 and 51.7. 229K-token prompt 31.0 and 46.3. 4 requests at once, total, 110.9 and 137.8. 8 requests at once, total, 172.2 and 209.6." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0, v1.1.0, then v1.2.0. English prose 33.5, 49.0, 53.3. Code 33.3, 52.8, 59.2. Prose about an image 33.2, 50.7, 57.5. Agent turns, sampled with tools, 32.8, 51.7, 58.5. 4 requests at once, total, 110.9, 137.8, 146.8. 8 requests at once, total, 172.2, 209.6, 224.2." src="media/speed-chart-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0 then v1.1.0. 60-step chain 3 of 3 and 3 of 3. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 0 of 3 and 0 of 3." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0, v1.1.0, then v1.2.0. 60-step chain 3 of 3 for all. Math 5 of 5 for all. Code 3 of 4 for all. Tool calls 5 of 6, 6 of 6, 6 of 6. Long-context needle 3 of 3 for all. 300-item list copy 0 of 3, 0 of 3, 1 of 3." src="media/quality-chart-light.png">
 </picture>
 
 ## Quickstart
 
 ```bash
-cp .env.example .env   # optional; defaults are already sane
-./start.sh             # freeze protection + docker compose up -d --wait
-./tools/check.py       # verifies every capability, exits nonzero on failure
+cp .env.example .env   # optional; defaults work without edits
+./start.sh             # prepare GDN FP8 weights, then start Compose
+./tools/check.py       # verify every capability, exits nonzero on failure
 ```
 
-Equivalent without the helper: `docker compose up -d --wait`.
+The first start builds a local derived checkpoint from the pinned RadixArk
+snapshot using the recipe image and CPU only. It rewrites five shards, links
+the untouched shards back to `HF_CACHE`, and caches the result in
+`DERIVED_MODEL_CACHE` (`~/.cache/qwen4-vllm/derived` by default). Keep the
+original Hugging Face snapshot available. Allow about 25 GiB of additional
+disk space beyond the original checkpoint. `./start.sh` skips conversion
+on subsequent starts.
+
+For the v1.1.0 BF16-trunk behavior or a custom `MODEL_PATH`, set `GDN_FP8=0`
+in `.env` and run `./start.sh`. If a conversion was interrupted, choose a
+fresh `DERIVED_MODEL_CACHE` directory to retry without touching the
+incomplete build or the source snapshot. Set `HF_HUB_OFFLINE=1` when using
+a complete cached snapshot offline. Use `docker compose up -d --wait`
+directly only after the derived checkpoint has been prepared, or with GDN
+FP8 disabled.
 
 The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
-On first boot it loads the pinned local snapshot path from `.env`
-(`MODEL_PATH`) if present, otherwise `MODEL_ID` + `MODEL_REVISION` (downloaded
-unless `HF_HUB_OFFLINE=1`).
 
 ## Speed (measured on the recipe defaults)
 
-| Metric | v1.0.0 | v1.1.0 |
-|---|---|---|
-| Decode, greedy (prose / code / image) | 33.5 / 33.3 / 33.2 tok/s | **49.0 / 52.8 / 50.7 tok/s** |
-| Decode, sampled T=1.0 (prose / code / image) | 32.7 / 32.6 / 32.0 tok/s | **45.6 / 47.3 / 48.9 tok/s** |
-| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | **51.72 tok/s** |
-| 9.2K / 73K / 229K-token prompt | 32.7 / 32.6 / 31.0 tok/s | **53.1 / 49.6 / 46.3 tok/s** |
-| 4 / 8 requests at once, total | 110.9 / 172.2 tok/s | **137.8 / 209.6 tok/s** |
-| MTP draft acceptance | n/a | 90.4% |
-| GPU KV cache capacity | 2,078,574 tokens (45.09 GiB) | 1,752,706 tokens (43.37 GiB) |
-| Tool call success | 8/8 | 8/8 |
-| Cold boot to `/health` 200 | ~2 min (warm kernel caches) | ~2 min |
+| Metric | v1.0.0 | v1.1.0 | v1.2.0 |
+|---|---|---|---|
+| Decode, greedy (prose / code / image) | 33.45 / 33.27 / 33.22 tok/s | 48.96 / 52.78 / 50.71 tok/s | **53.26 / 59.17 / 57.53 tok/s** |
+| Decode, sampled T=1.0 (prose / code / image) | 32.67 / 32.63 / 32.03 tok/s | 45.61 / 47.28 / 48.88 tok/s | **50.78 / 55.16 / 55.86 tok/s** |
+| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | 51.72 tok/s | **58.49 tok/s** |
+| 4 / 8 requests at once, total | 110.86 / 172.20 tok/s | 137.77 / 209.59 tok/s | **146.83 / 224.20 tok/s** |
+| GPU KV cache capacity | 2,078,574 tokens | 1,752,706 tokens | **1,788,269 tokens** |
+| Agent tool calls | 8/8 | 8/8 | 8/8 |
+
+Matched uncached prompt lengths (decode tok/s; all needles found):
+
+| Actual input tokens | v1.1.0 | v1.2.0 |
+|---:|---:|---:|
+| 4,008 | 52.09 | **59.55** |
+| 32,004 | 48.69 | **59.36** |
+| 99,949 | 48.53 | **58.08** |
 
 <details><summary><b>Method</b></summary>
 
@@ -69,18 +87,24 @@ Frozen, hash-checked bench in `bench/` (`FREEZE.sha256`), same Spark,
 2026-12-03 and 2026-12-04. Quick bench (`bench_quick.py`): first turn, medians,
 cold start. Realistic bench (`bench_realistic.py`, the promotion metric):
 sampled, thinking on, multi-turn agent turns with tool calls. Long-context and
-concurrent numbers: `bench_matrix.py`, sampled. Quality: `gate_quality.py`;
-lossless check: `gate_lossless.py` (greedy outputs on 8 fixed prompts match
-v1.0.0 except the random tool-call id). Chart sources: `media/*.html`.
+concurrent numbers: `bench_matrix.py`, sampled, reporting the API's actual
+prompt length. v1.2.0 scored 6/6 tools and 3/3 long-context needles, with
+1/3 on the 300-item list copy (from 0/3) and zero flagged loops (from one).
+The full GDN/QSA/shared-expert FP8 variant was rejected after repeated
+unwanted tool calls; it is not the recipe default. Quality: `gate_quality.py`;
+lossless check: `gate_lossless.py`. Against v1.0.0, v1.1.0 matched 2/8 raw
+greedy outputs. In the v1.1.0 cold self-replay, 7/8 matched byte for byte;
+the only difference was an opaque tool-call ID, not the name or arguments.
+Chart sources: `media/*.html`.
 </details>
 
 ### Speculative decoding knob
 
 MTP is on by default (`SPECULATIVE_CONFIG` empty in `.env`, which means
 `{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}`).
-Set `SPECULATIVE_CONFIG=off` to get the v1.0.0 behavior, or pass your own JSON.
-MTP costs about 325K tokens of KV cache capacity; 1.75M tokens is still 6.7x a
-full 262K context.
+Set `SPECULATIVE_CONFIG=off` to disable MTP independently of GDN quantization,
+or pass your own JSON. To return to the v1.0.0 settings, disable both MTP and
+`GDN_FP8`. The v1.2.0 KV pool fits about 6.8 full 262K contexts.
 
 ## Exact versions and pins
 
@@ -179,6 +203,7 @@ therefore:
 - `compose.yaml`, `.env`, `.env.example`: the recipe and every knob
 - `start.sh`: guarded one-command start
 - `tools/serve.sh`: maps env vars to `vllm serve` flags
+- `tools/prepare-gdn-fp8.sh`, `tools/quantize_trunk_fp8.py`: build the local GDN FP8 checkpoint
 - `tools/health.sh`: container healthcheck
 - `tools/check.py`: stdlib-only functional verification
 - `bench/`: frozen, hash-checked benchmark and quality gates

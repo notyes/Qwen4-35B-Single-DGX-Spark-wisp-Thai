@@ -1,9 +1,31 @@
 # Changelog
 
+## v1.2.0 (2026-12-04)
+
+GDN-only block FP8 with the v1.1.0 built-in MTP=1 defaults. The pinned
+image and original RadixArk checkpoint are unchanged. `./start.sh` builds
+and caches a derived checkpoint with 90 large GDN projection matrices
+converted to FP8. NVFP4 routed experts, QSA, shared experts and BF16 KV
+stay unchanged. Set `GDN_FP8=0` in `.env` for the v1.1.0 model path.
+
+- Realistic agent decode: 58.58 tok/s first run, 58.49 after a cold restart
+  (+13.1% vs v1.1.0). Cold turn-2 median: 57.17 vs 51.18 tok/s.
+- Cold quick medians: 53.26 / 59.17 / 57.53 tok/s for greedy prose, code and
+  image; 50.78 / 55.16 / 55.86 sampled.
+- Cold matrix: 59.55 / 59.36 / 58.08 tok/s at 4,008 / 32,004 / 99,949 actual
+  input tokens, with all three needles found; 146.83 / 224.20 tok/s total
+  at four and eight concurrent requests. KV capacity: 1,788,269 tokens.
+- Full fixed quality gate passed against v1.1.0: tools 6/6, chain 3/3,
+  math 5/5, code 3/4, needles 3/3, list copy 1/3 (was 0/3), loops 0 (was 1).
+  Functional checks passed 9/9 on both boots. The no-tool case correctly
+  answered without a tool on both boots.
+- Full dense-trunk FP8 was rejected: it failed the no-tool case on all five
+  paired cold replays. The shipped conversion excludes QSA and shared experts.
+
 ## v1.1.0 (2026-12-04)
 
 MTP speculative decoding on by default: about 1.58x faster on realistic agent
-turns, same quality.
+turns, with no regression in the fixed quality category scores.
 
 - New `SPECULATIVE_CONFIG` knob (`.env`, `compose.yaml`, `tools/serve.sh`).
   Empty = `{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}`
@@ -24,8 +46,9 @@ Spark as v1.0.0):
 - KV cache: 1,752,706 tokens (43.37 GiB), 6.69x concurrency at 262K.
 - Quality (`gate_quality.py`): chain 3/3, math 5/5, code 3/4, tools 6/6 (v1.0.0
   5/6), needle 3/3, 300-item list 0/3 (same as v1.0.0), one flagged loop run
-  (same as v1.0.0). Lossless check: greedy outputs on 8 fixed prompts match
-  v1.0.0 except the random tool-call id.
+  (same as v1.0.0). Greedy comparison: 2/8 raw outputs matched v1.0.0.
+  In a v1.1.0 cold self-replay, 7/8 matched byte for byte; the only
+  difference was an opaque tool-call ID.
 
 ## v1.0.0 (2026-12-03)
 
