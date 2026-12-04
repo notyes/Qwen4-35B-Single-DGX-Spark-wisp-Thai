@@ -4,13 +4,27 @@
   <a href="https://x.com/iamprestonlogan"><img alt="Follow @iamprestonlogan on X" src="https://img.shields.io/badge/Follow-%40iamprestonlogan-000000?style=for-the-badge&logo=x&logoColor=white"></a>
 </p>
 
-**v1.0.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
+**v1.1.0**: serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)
 (35B total, 3B active MoE, natively multimodal, 262K context) on **one NVIDIA
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
 
 Verified working: chat with thinking on/off, tool calls with round trip, SSE
 streaming, and image input.
+
+v1.1.0 turns on the model's built-in MTP head for speculative decoding: about
+**1.58x faster** than v1.0.0 on realistic agent turns (51.7 vs 32.8 tok/s), with
+the same quality and effectively identical outputs.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then v1.1.0. English prose 33.5 and 49.0. Code 33.3 and 52.8. Prose about an image 33.2 and 50.7. Agent turns, sampled with tools, 32.8 and 51.7. 229K-token prompt 31.0 and 46.3. 4 requests at once, total, 110.9 and 137.8. 8 requests at once, total, 172.2 and 209.6." src="media/speed-chart-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0 then v1.1.0. 60-step chain 3 of 3 and 3 of 3. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 0 of 3 and 0 of 3." src="media/quality-chart-light.png">
+</picture>
 
 ## Quickstart
 
@@ -29,19 +43,36 @@ unless `HF_HUB_OFFLINE=1`).
 
 ## Speed (measured on the recipe defaults)
 
-| Metric | Value |
-|---|---|
-| Cold boot to `/health` 200 | ~2 min (warm kernel caches) |
-| GPU KV cache capacity | 2,078,574 tokens (45.09 GiB, BF16) |
-| Decode, greedy (median) | 33.2 to 33.5 tok/s |
-| Decode, sampled T=1.0 (median) | 32.0 to 32.7 tok/s |
-| Agent trajectory decode (median) | 32.76 tok/s |
-| TTFT (short prompt) | 0.072 to 0.144 s |
-| Tool call success | 8/8 |
-| Degenerated runs | 0 |
+| Metric | v1.0.0 | v1.1.0 |
+|---|---|---|
+| Decode, greedy (prose / code / image) | 33.5 / 33.3 / 33.2 tok/s | **49.0 / 52.8 / 50.7 tok/s** |
+| Decode, sampled T=1.0 (prose / code / image) | 32.7 / 32.6 / 32.0 tok/s | **45.6 / 47.3 / 48.9 tok/s** |
+| Realistic agent turns (sampled, thinking on, tools) | 32.76 tok/s | **51.72 tok/s** |
+| 9.2K / 73K / 229K-token prompt | 32.7 / 32.6 / 31.0 tok/s | **53.1 / 49.6 / 46.3 tok/s** |
+| 4 / 8 requests at once, total | 110.9 / 172.2 tok/s | **137.8 / 209.6 tok/s** |
+| MTP draft acceptance | n/a | 90.4% |
+| GPU KV cache capacity | 2,078,574 tokens (45.09 GiB) | 1,752,706 tokens (43.37 GiB) |
+| Tool call success | 8/8 | 8/8 |
+| Cold boot to `/health` 200 | ~2 min (warm kernel caches) | ~2 min |
 
-All numbers come from measured runs on a DGX Spark; see `CHANGELOG.md` for the
-method.
+<details><summary><b>Method</b></summary>
+
+Frozen, hash-checked bench in `bench/` (`FREEZE.sha256`), same Spark,
+2026-12-03 and 2026-12-04. Quick bench (`bench_quick.py`): first turn, medians,
+cold start. Realistic bench (`bench_realistic.py`, the promotion metric):
+sampled, thinking on, multi-turn agent turns with tool calls. Long-context and
+concurrent numbers: `bench_matrix.py`, sampled. Quality: `gate_quality.py`;
+lossless check: `gate_lossless.py` (greedy outputs on 8 fixed prompts match
+v1.0.0 except the random tool-call id). Chart sources: `media/*.html`.
+</details>
+
+### Speculative decoding knob
+
+MTP is on by default (`SPECULATIVE_CONFIG` empty in `.env`, which means
+`{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}`).
+Set `SPECULATIVE_CONFIG=off` to get the v1.0.0 behavior, or pass your own JSON.
+MTP costs about 325K tokens of KV cache capacity; 1.75M tokens is still 6.7x a
+full 262K context.
 
 ## Exact versions and pins
 
@@ -142,6 +173,8 @@ therefore:
 - `tools/serve.sh`: maps env vars to `vllm serve` flags
 - `tools/health.sh`: container healthcheck
 - `tools/check.py`: stdlib-only functional verification
+- `bench/`: frozen, hash-checked benchmark and quality gates
+- `media/`: speed and quality charts (HTML sources and PNGs)
 - `CHANGELOG.md`: release notes with measured numbers
 
 ## Follow along
