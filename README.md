@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.5.0 (unreleased): 80 tok/s on agent turns, 2.45x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 80.4 tok/s). 70 tok/s on prose and 93 tok/s on code at temperature 0, 242 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.5.0 (unreleased): 85 tok/s on agent turns, 2.60x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 85.0 tok/s). 79 tok/s on prose and 105 tok/s on code at temperature 0, 255 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -22,24 +22,24 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for the current candidate (v1.5.0, unreleased;
-pending gate v2 verification), one request at a time unless noted. v1.0.0 is
-the minimal recipe that serves the original checkpoint with no speedups.
+Output tokens per second for the current release candidate (v1.5.0,
+unreleased), one request at a time unless noted. v1.0.0 is the minimal recipe
+that serves the original checkpoint with no speedups.
 
 | Workload | Settings | This recipe | v1.0.0 | Speedup |
 |---|---|---:|---:|---:|
-| Agent turns | Sampled, thinking on, tool calls | **80.4** | 32.8 | 2.45× |
-| Prose | Temperature 0 | **70.1** | 33.5 | 2.10× |
-| Code | Temperature 0 | **93.3** | 33.3 | 2.81× |
-| Prose about an image | Temperature 0 | **79.4** | 33.2 | 2.39× |
-| Prose | Sampled, temperature 1.0 | **63.3** | 32.7 | 1.94× |
-| Code | Sampled, temperature 1.0 | **81.9** | 32.6 | 2.51× |
-| Prose about an image | Sampled, temperature 1.0 | **68.7** | 32.0 | 2.14× |
-| 4 requests at once | Sampled, total of all 4 | **168.6** | 110.9 | 1.52× |
-| 8 requests at once | Sampled, total of all 8 | **241.8** | 172.2 | 1.40× |
-| 4K-token prompt | Sampled | **96.5** | not measured | |
-| 32K-token prompt | Sampled | **87.4** | not measured | |
-| 100K-token prompt | Sampled | **76.4** | not measured | |
+| Agent turns | Sampled, thinking on, tool calls | **85.0** | 32.8 | 2.60× |
+| Prose | Temperature 0 | **79.0** | 33.5 | 2.36× |
+| Code | Temperature 0 | **104.5** | 33.3 | 3.14× |
+| Prose about an image | Temperature 0 | **79.5** | 33.2 | 2.39× |
+| Prose | Sampled, temperature 1.0 | **69.9** | 32.7 | 2.14× |
+| Code | Sampled, temperature 1.0 | **89.4** | 32.6 | 2.74× |
+| Prose about an image | Sampled, temperature 1.0 | **80.7** | 32.0 | 2.52× |
+| 4 requests at once | Sampled, total of all 4 | **179.9** | 110.9 | 1.62× |
+| 8 requests at once | Sampled, total of all 8 | **255.3** | 172.2 | 1.48× |
+| 4K-token prompt | Sampled | **103.2** | not measured | |
+| 32K-token prompt | Sampled | **90.0** | not measured | |
+| 100K-token prompt | Sampled | **85.0** | not measured | |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">

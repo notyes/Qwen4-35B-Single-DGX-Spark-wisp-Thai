@@ -207,12 +207,20 @@ def patch_dflash_draft_head() -> None:
             "        if draft_lm_head is not None:\n"
             "            del dflash_model.lm_head\n"
             "        dflash_model.lm_head = target_lm_head",
-            "    share_target_lm_head(\n"
+            "    draft_head = share_target_lm_head(\n"
             "        dflash_model,\n"
             "        get_target_lm_head(target_model, target_language_model),\n"
             "        speculative_config.draft_lm_head_quantization,\n"
             '        can_share=not getattr(dflash_model.config, "has_own_lm_head", False),\n'
-            "    )",
+            "    )\n"
+            '    if draft_head is not None and speculative_config.draft_lm_head_quantization == "fp8":\n'
+            '        if hasattr(target_language_model, "lm_head"):\n'
+            "            del target_language_model.lm_head\n"
+            "            target_language_model.lm_head = draft_head\n"
+            '        elif hasattr(target_model, "lm_head"):\n'
+            "            del target_model.lm_head\n"
+            "            target_model.lm_head = draft_head\n"
+            '        print("apply_dflash2_taps.py: shared FP8 lm_head for verifier and draft", flush=True)',
             "dflash/utils.py share_target_lm_head",
         )
         compile(utils_text, str(DFLASH_UTILS_PATH), "exec")

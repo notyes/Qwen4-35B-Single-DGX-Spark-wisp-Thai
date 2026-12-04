@@ -1,24 +1,27 @@
 # Changelog
 
-## v1.5.0 (unreleased, pending gate v2 verification)
+## v1.5.0 (unreleased)
 
-Add a private **FP8 draft LM head** (`draft_lm_head_quantization: "fp8"`, T45)
-and **NVFP4 weight-only** online quantization of the DFlash2 drafter's 10 MLP
-matrices plus `fc` (T46) via `tools/apply_dflash2_taps.py`. Target weights
-(GDN-only FP8), BF16 target LM head, and BF16 KV cache are unchanged.
+Quantize the shared DFlash2 and target verifier LM head to FP8 (T45 + T47)
+and apply **NVFP4 weight-only** online quantization to the DFlash2 drafter's
+10 MLP matrices plus `fc` (T46) via `tools/apply_dflash2_taps.py`. Target
+trunk weights (GDN-only FP8) and BF16 KV cache are unchanged.
 
-- Realistic agent decode: 80.15 tok/s first screen and **80.40 tok/s** after a
-  cold restart (mean 82.21, sd 7.97, turn-2 median **76.66** vs 64.08), up
-  **13.4%** from v1.4.0 and **2.45x** v1.0.0. Tool calls 8/8, zero degenerated
-  trajectories, 55.5% proposal acceptance (2.66 emitted tokens/round).
-- Cold quick prose/code/image medians: **70.09 / 93.33 / 79.40 tok/s** greedy
-  and **63.29 / 81.93 / 68.66 tok/s** sampled.
-- Cold context decode: **96.48 / 87.36 / 76.43 tok/s** at 4,008 / 32,004 /
+- Realistic agent decode: 85.12 tok/s first screen and **85.03 tok/s** after a
+  cold restart (mean 87.44, sd 7.67, turn-2 median **84.00** vs 70.62), up
+  **20.0%** from v1.4.0 and **2.60x** v1.0.0. Tool calls 8/8, zero degenerated
+  trajectories, 54.9% proposal acceptance (2.65 emitted tokens/round).
+- Cold quick prose/code/image medians: **79.03 / 104.51 / 79.47 tok/s** greedy
+  and **69.92 / 89.41 / 80.74 tok/s** sampled.
+- Cold context decode: **103.24 / 90.03 / 84.98 tok/s** at 4,008 / 32,004 /
   99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
-  **168.58 / 241.78 tok/s**.
-- GPU KV cache capacity: **1,833,087 tokens** (6.99x concurrency at 262K).
-- Gate v1 passed against v1.0.0 with 0 loops (chain 3/3, math 5/5, code 4/4,
-  tools 6/6, needles 3/3, list300 0/3); gate v2 (`qwen4_quality_v2`) pending.
+  **179.89 / 255.28 tok/s** (from 160.09 / 226.76).
+- GPU KV cache capacity: **1,831,167 tokens** (6.99x concurrency at 262K).
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **38/38 ok, 0 loops, 0 warnings**: chain 10/10 (1.00),
+  math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **10/10** (score 0.5637 vs v1.0.0
+  6/10, 0.5313). Functional checks passed 9/9 on both boots.
 
 ## v1.4.0 (2026-12-04)
 
