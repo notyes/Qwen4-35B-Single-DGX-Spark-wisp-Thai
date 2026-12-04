@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- README header. Render: 1672x941 CSS px at scale 2, then downscale to media/header.jpg (see render-header.sh).
-     Numbers: v1.4.0 frozen bench, 2026-12-04 (bench/). Photo: media/spark-photo.jpg. -->
+<!-- README header template. Numbers and text live in header-data.js; the background
+     (DGX Spark on a plain backdrop, no text) is cover-bg.jpg at 1672x941.
+     Render: ./render-header.sh (1672x941 CSS px at scale 2, downscaled to header.jpg). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -8,18 +9,18 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1672px; height: 941px; overflow: hidden; color: #f2f1ec;
     font-family: "SF Pro Display", -apple-system, "Helvetica Neue", sans-serif;
-    background: radial-gradient(1100px 700px at 860px 170px, #24252a 0%, #191a1e 45%, #111216 100%); }
-  .photo { position: absolute; left: 840px; top: 0; width: 832px; height: 652px; background: url(spark-photo.jpg) 0 0 / 832px 652px;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 190px), linear-gradient(to bottom, #000 560px, transparent 652px);
-    -webkit-mask-composite: source-in; mask-composite: intersect; }
+    background: #111216 url(cover-bg.jpg) 0 0 / 1672px 941px no-repeat; }
+  /* darken the floor under the stats row so text stays readable over the reflection */
+  .shade { position: absolute; left: 0; right: 0; top: 600px; bottom: 0;
+    background: linear-gradient(to bottom, rgba(14,15,18,0) 0, rgba(14,15,18,.72) 70px, rgba(14,15,18,.82) 100%); }
   .brand { position: absolute; left: 92px; top: 58px; display: flex; align-items: center; gap: 34px; }
   .brand img { width: 56px; height: 55px; }
   .brand b { font-size: 48px; font-weight: 600; letter-spacing: -1px; }
   .one { position: absolute; left: 88px; top: 160px; font-size: 80px; font-weight: 800; letter-spacing: -1px; }
   .one em { font-style: normal; color: #76b900; }
   .hero { position: absolute; left: 100px; top: 248px; font-size: 280px; font-weight: 700; letter-spacing: -8px; line-height: 1; }
-  .unit { position: absolute; left: 478px; top: 326px; font-size: 40px; font-weight: 500; }
-  .what { position: absolute; left: 476px; top: 384px; font-size: 64px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.05; }
+  .unit { position: absolute; top: 326px; font-size: 40px; font-weight: 500; }
+  .what { position: absolute; top: 384px; font-size: 64px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.05; }
   .claim { position: absolute; left: 90px; top: 568px; font-size: 38px; font-weight: 500; letter-spacing: -0.5px; }
   .claim em { font-style: normal; color: #76b900; font-weight: 700; margin-right: 18px; }
   .row { position: absolute; left: 58px; right: 58px; top: 658px; height: 204px; display: flex;
@@ -29,32 +30,38 @@
   .cmp { width: 500px; }
   .cmp h3 { font-size: 21px; font-weight: 600; margin-bottom: 22px; }
   .cmp p { display: flex; justify-content: space-between; padding-right: 34px; font-size: 18px; color: #d4d3ce; line-height: 28px; }
-  .cmp p.me span:last-child { color: #76b900; font-weight: 700; }
+  .cmp p:last-child span:last-child { color: #76b900; font-weight: 700; }
   .stat { flex: 1; }
   .stat .v { font-size: 66px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
   .stat .v small { font-size: 26px; font-weight: 500; letter-spacing: 0; margin-left: 4px; }
   .stat .l { font-size: 21px; font-weight: 600; margin-top: 18px; }
   .stat .s { font-size: 15px; color: #b9b8b2; margin-top: 6px; }
-  .foot { position: absolute; left: 60px; right: 60px; top: 900px; display: flex; justify-content: space-between; font-size: 14.5px; color: #a3a29c; }
+  .foot { position: absolute; left: 60px; right: 60px; top: 900px; display: flex; justify-content: space-between; font-size: 14.5px; color: #a3a29c; white-space: pre; }
 </style>
+<script src="header-data.js"></script>
 </head>
 <body>
-  <div class="photo"></div>
-  <div class="brand"><img src="qwen-mark.png" alt=""><b>Qwen4-35B-A3B</b></div>
+  <div class="shade"></div>
+  <div class="brand"><img src="qwen-mark.png" alt=""><b id="model"></b></div>
   <div class="one"><em>ONE</em> DGX SPARK</div>
-  <div class="hero">71</div>
+  <div class="hero" id="hero"></div>
   <div class="unit">tok/s</div>
   <div class="what">AGENT<br>TURNS</div>
-  <div class="claim"><em>2.16×</em>faster than v1.0.0, same quality</div>
-  <div class="row">
-    <div class="cell cmp"><h3>Agent-turn throughput comparison</h3>
-      <p><span>v1.0.0 (no MTP)</span><span>32.8 tok/s</span></p>
-      <p class="me"><span>This recipe (v1.4.0)</span><span>70.9 tok/s</span></p></div>
-    <div class="cell stat"><div class="v">63<small>tok/s</small></div><div class="l">Prose</div><div class="s">Temperature 0 · cold start</div></div>
-    <div class="cell stat"><div class="v">83<small>tok/s</small></div><div class="l">Code</div><div class="s">Temperature 0 · cold start</div></div>
-    <div class="cell stat"><div class="v">227<small>tok/s</small></div><div class="l">8 concurrent requests</div><div class="s">Total, sampled</div></div>
-  </div>
-  <div class="foot"><div>v1.4.0 · vLLM · DFlash2 drafter (3 tokens) · NVFP4 + FP8 GDN · image input · Docker Compose &nbsp;|&nbsp; Agent turns: sampled · thinking on · tool calls · frozen bench</div>
-    <div>github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark</div></div>
+  <div class="claim"><em id="speedup"></em><span id="claim"></span></div>
+  <div class="row" id="row"><div class="cell cmp" id="cmp"></div></div>
+  <div class="foot"><div id="foot"></div><div id="repo"></div></div>
+<script>
+  const H = window.HEADER, $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  for (const k of ['model', 'hero', 'speedup', 'claim', 'foot', 'repo']) $(k).textContent = H[k];
+  $('cmp').innerHTML = `<h3>${esc(H.compareTitle)}</h3>` +
+    H.compare.map(([a, b]) => `<p><span>${esc(a)}</span><span>${esc(b)}</span></p>`).join('');
+  $('row').insertAdjacentHTML('beforeend', H.stats.map(([v, l, s]) =>
+    `<div class="cell stat"><div class="v">${esc(v)}<small>tok/s</small></div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div>`).join(''));
+  // keep "tok/s / AGENT TURNS" just right of the hero number, whatever its width
+  const x = $('hero').offsetLeft + $('hero').getBoundingClientRect().width + 44;
+  document.querySelector('.unit').style.left = x + 'px';
+  document.querySelector('.what').style.left = (x - 2) + 'px';
+</script>
 </body>
 </html>
