@@ -1,67 +1,74 @@
 <!doctype html>
 <!-- README header template. Numbers and text live in header-data.js; the background
      (DGX Spark on a plain backdrop, no text) is cover-bg.jpg at 1672x941.
+     Layout matches the original Flash Next announcement cover.
      Render: ./render-header.sh (1672x941 CSS px at scale 2, downscaled to header.jpg). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1672px; height: 941px; overflow: hidden; color: #f2f1ec;
+  html, body { width: 1672px; height: 941px; overflow: hidden; color: #f4f4f2;
     font-family: "SF Pro Display", -apple-system, "Helvetica Neue", sans-serif;
-    background: #111216 url(cover-bg.jpg) 0 0 / 1672px 941px no-repeat; }
-  /* darken the floor under the stats row so text stays readable over the reflection */
-  .shade { position: absolute; left: 0; right: 0; top: 600px; bottom: 0;
-    background: linear-gradient(to bottom, rgba(14,15,18,0) 0, rgba(14,15,18,.72) 70px, rgba(14,15,18,.82) 100%); }
-  .brand { position: absolute; left: 92px; top: 58px; display: flex; align-items: center; gap: 34px; }
-  .brand img { width: 56px; height: 55px; }
-  .brand b { font-size: 48px; font-weight: 600; letter-spacing: -1px; }
-  .one { position: absolute; left: 88px; top: 160px; font-size: 80px; font-weight: 800; letter-spacing: -1px; }
-  .one em { font-style: normal; color: #76b900; }
-  .hero { position: absolute; left: 100px; top: 248px; font-size: 280px; font-weight: 700; letter-spacing: -8px; line-height: 1; }
-  .unit { position: absolute; top: 326px; font-size: 40px; font-weight: 500; }
-  .what { position: absolute; top: 384px; font-size: 64px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.05; }
-  .claim { position: absolute; left: 90px; top: 568px; font-size: 38px; font-weight: 500; letter-spacing: -0.5px; }
-  .claim em { font-style: normal; color: #76b900; font-weight: 700; margin-right: 18px; }
-  .row { position: absolute; left: 58px; right: 58px; top: 658px; height: 204px; display: flex;
-    border-top: 1px solid #3a3b40; border-bottom: 1px solid #3a3b40; }
-  .cell { border-right: 1px solid #3a3b40; padding: 30px 0 0 34px; }
-  .cell:last-child { border-right: 0; }
-  .cmp { width: 500px; }
-  .cmp h3 { font-size: 21px; font-weight: 600; margin-bottom: 22px; }
-  .cmp p { display: flex; justify-content: space-between; padding-right: 34px; font-size: 18px; color: #d4d3ce; line-height: 28px; }
-  .cmp p:last-child span:last-child { color: #76b900; font-weight: 700; }
-  .stat { flex: 1; }
-  .stat .v { font-size: 66px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
-  .stat .v small { font-size: 26px; font-weight: 500; letter-spacing: 0; margin-left: 4px; }
-  .stat .l { font-size: 21px; font-weight: 600; margin-top: 18px; }
-  .stat .s { font-size: 15px; color: #b9b8b2; margin-top: 6px; }
-  .foot { position: absolute; left: 60px; right: 60px; top: 900px; display: flex; justify-content: space-between; font-size: 14.5px; color: #a3a29c; white-space: pre; }
+    background: #1c1c1c url(cover-bg.jpg) 0 0 / 1672px 941px no-repeat; }
+  body > * { position: absolute; }
+  .logo { left: 93px; top: 70px; width: 64px; height: 65px; }
+  .model { left: 186px; top: 73px; font-size: 56px; font-weight: 600; letter-spacing: -1px; line-height: 1; }
+  .one { left: 90px; top: 185px; font-size: 95px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+  .one em { font-style: normal; color: #9cde2a; }
+  .hero { left: 100px; top: 280px; font-size: 262px; font-weight: 600; letter-spacing: -6px; line-height: 1; color: #f0eae4; }
+  .unit { top: 344px; font-size: 60px; font-weight: 400; color: #c8c8c8; line-height: 1; }
+  .what { font-weight: 800; letter-spacing: -1px; line-height: 1; }
+  .claim { left: 99px; top: 527px; font-size: 41px; font-weight: 400; color: #cacaca; letter-spacing: -0.3px; line-height: 1.2; }
+  .claim em { font-style: normal; color: #92c23a; font-weight: 600; margin-right: 20px; }
+  .rule { left: 71px; width: 1535px; top: 626px; height: 1px; background: #c4c4c4; }
+  .vr { top: 660px; height: 141px; width: 1.5px; background: #a8a8a8; }
+  .cmp { left: 87px; top: 655px; width: 462px; }
+  .cmp h3 { font-size: 26px; font-weight: 600; color: #fafafa; }
+  .cmp p { display: flex; justify-content: space-between; font-size: 22px; color: #c0c0c0; margin-top: 28px; }
+  .cmp p:last-child { font-size: 27px; color: #f4f4f2; margin-top: 10px; padding-top: 9px; border-top: 1px solid #4a4a4a; }
+  .cmp p:last-child span:last-child { color: #92c23a; font-weight: 600; }
+  .stat { top: 655px; }
+  .stat .v { font-size: 72px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
+  .stat .v small { font-size: 33px; font-weight: 400; letter-spacing: 0; color: #c8c8c8; margin-left: 12px; }
+  .stat .l { font-size: 24px; font-weight: 500; margin-top: 12px; }
+  .stat .s { font-size: 22px; color: #a4a4a4; margin-top: 4px; }
 </style>
 <script src="header-data.js"></script>
 </head>
 <body>
-  <div class="shade"></div>
-  <div class="brand"><img src="qwen-mark.png" alt=""><b id="model"></b></div>
+  <img class="logo" src="qwen-mark.png" alt="">
+  <div class="model" id="model"></div>
   <div class="one"><em>ONE</em> DGX SPARK</div>
   <div class="hero" id="hero"></div>
   <div class="unit">tok/s</div>
-  <div class="what">AGENT<br>TURNS</div>
+  <div class="what" id="what"></div>
   <div class="claim"><em id="speedup"></em><span id="claim"></span></div>
-  <div class="row" id="row"><div class="cell cmp" id="cmp"></div></div>
-  <div class="foot"><div id="foot"></div><div id="repo"></div></div>
+  <div class="rule"></div>
+  <div class="cmp" id="cmp"></div>
 <script>
   const H = window.HEADER, $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  for (const k of ['model', 'hero', 'speedup', 'claim', 'foot', 'repo']) $(k).textContent = H[k];
+  for (const k of ['model', 'hero', 'speedup', 'claim']) $(k).textContent = H[k];
   $('cmp').innerHTML = `<h3>${esc(H.compareTitle)}</h3>` +
     H.compare.map(([a, b]) => `<p><span>${esc(a)}</span><span>${esc(b)}</span></p>`).join('');
-  $('row').insertAdjacentHTML('beforeend', H.stats.map(([v, l, s]) =>
-    `<div class="cell stat"><div class="v">${esc(v)}<small>tok/s</small></div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div>`).join(''));
-  // keep "tok/s / AGENT TURNS" just right of the hero number, whatever its width
-  const x = $('hero').offsetLeft + $('hero').getBoundingClientRect().width + 44;
-  document.querySelector('.unit').style.left = x + 'px';
-  document.querySelector('.what').style.left = (x - 2) + 'px';
+  // stat columns sit between the dividers of the original layout
+  const cols = [[590, 979], [979, 1284], [1284, 1605]];
+  H.stats.forEach(([v, l, s], i) => {
+    document.body.insertAdjacentHTML('beforeend',
+      `<div class="vr" style="left:${cols[i][0]}px"></div>` +
+      `<div class="stat" style="left:${cols[i][0] + 52}px"><div class="v">${esc(v)}<small>tok/s</small></div>` +
+      `<div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div>`);
+  });
+  // "tok/s" and the label sit just right of the hero number, whatever its width;
+  // one label line is 90px tall like the original, two lines shrink to fit the same space
+  const x = $('hero').offsetLeft + $('hero').getBoundingClientRect().width + 4;
+  const lines = [].concat(H.what), w = $('what');
+  w.innerHTML = lines.map(esc).join('<br>');
+  Object.assign(w.style, lines.length > 1
+    ? { left: x + 'px', top: '409px', fontSize: '50px', lineHeight: '50px' }
+    : { left: x + 'px', top: '404px', fontSize: '90px' });
+  document.querySelector('.unit').style.left = (x + 2) + 'px';
 </script>
 </body>
 </html>
