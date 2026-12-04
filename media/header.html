@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- README header. Render: 1672x941 CSS px at scale 2, then downscale to media/header.jpg (see render-header.sh).
+     Numbers: v1.1.0 frozen bench, 2026-12-04 (bench/). Photo: media/spark-photo.jpg. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1672px; height: 941px; overflow: hidden; color: #f2f1ec;
+    font-family: "SF Pro Display", -apple-system, "Helvetica Neue", sans-serif;
+    background: radial-gradient(1100px 700px at 860px 170px, #24252a 0%, #191a1e 45%, #111216 100%); }
+  .photo { position: absolute; left: 840px; top: 0; width: 832px; height: 652px; background: url(spark-photo.jpg) 0 0 / 832px 652px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 190px), linear-gradient(to bottom, #000 560px, transparent 652px);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .brand { position: absolute; left: 92px; top: 58px; display: flex; align-items: center; gap: 34px; }
+  .brand img { width: 56px; height: 55px; }
+  .brand b { font-size: 48px; font-weight: 600; letter-spacing: -1px; }
+  .one { position: absolute; left: 88px; top: 160px; font-size: 80px; font-weight: 800; letter-spacing: -1px; }
+  .one em { font-style: normal; color: #76b900; }
+  .hero { position: absolute; left: 100px; top: 248px; font-size: 280px; font-weight: 700; letter-spacing: -8px; line-height: 1; }
+  .unit { position: absolute; left: 478px; top: 326px; font-size: 40px; font-weight: 500; }
+  .what { position: absolute; left: 476px; top: 384px; font-size: 64px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.05; }
+  .claim { position: absolute; left: 90px; top: 568px; font-size: 38px; font-weight: 500; letter-spacing: -0.5px; }
+  .claim em { font-style: normal; color: #76b900; font-weight: 700; margin-right: 18px; }
+  .row { position: absolute; left: 58px; right: 58px; top: 658px; height: 204px; display: flex;
+    border-top: 1px solid #3a3b40; border-bottom: 1px solid #3a3b40; }
+  .cell { border-right: 1px solid #3a3b40; padding: 30px 0 0 34px; }
+  .cell:last-child { border-right: 0; }
+  .cmp { width: 500px; }
+  .cmp h3 { font-size: 21px; font-weight: 600; margin-bottom: 22px; }
+  .cmp p { display: flex; justify-content: space-between; padding-right: 34px; font-size: 18px; color: #d4d3ce; line-height: 28px; }
+  .cmp p.me span:last-child { color: #76b900; font-weight: 700; }
+  .stat { flex: 1; }
+  .stat .v { font-size: 66px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .stat .v small { font-size: 26px; font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+  .stat .l { font-size: 21px; font-weight: 600; margin-top: 18px; }
+  .stat .s { font-size: 15px; color: #b9b8b2; margin-top: 6px; }
+  .foot { position: absolute; left: 60px; right: 60px; top: 900px; display: flex; justify-content: space-between; font-size: 14.5px; color: #a3a29c; }
+</style>
+</head>
+<body>
+  <div class="photo"></div>
+  <div class="brand"><img src="qwen-mark.png" alt=""><b>Qwen4-35B-A3B</b></div>
+  <div class="one"><em>ONE</em> DGX SPARK</div>
+  <div class="hero">52</div>
+  <div class="unit">tok/s</div>
+  <div class="what">AGENT<br>TURNS</div>
+  <div class="claim"><em>1.58×</em>faster than v1.0.0, same quality</div>
+  <div class="row">
+    <div class="cell cmp"><h3>Agent-turn throughput comparison</h3>
+      <p><span>v1.0.0 (no MTP)</span><span>32.8 tok/s</span></p>
+      <p class="me"><span>This recipe (v1.1.0)</span><span>51.7 tok/s</span></p></div>
+    <div class="cell stat"><div class="v">49<small>tok/s</small></div><div class="l">Prose</div><div class="s">Temperature 0 · cold start</div></div>
+    <div class="cell stat"><div class="v">53<small>tok/s</small></div><div class="l">Code</div><div class="s">Temperature 0 · cold start</div></div>
+    <div class="cell stat"><div class="v">210<small>tok/s</small></div><div class="l">8 concurrent requests</div><div class="s">Total, sampled</div></div>
+  </div>
+  <div class="foot"><div>v1.1.0 · vLLM · MTP · NVFP4 · image input · Docker Compose &nbsp;|&nbsp; Agent turns: sampled · thinking on · tool calls · frozen bench</div>
+    <div>github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark</div></div>
+</body>
+</html>
