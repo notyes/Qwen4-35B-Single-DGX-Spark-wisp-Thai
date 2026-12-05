@@ -75,12 +75,15 @@ if [ "$DISABLE_FLASHINFER_AUTOTUNE" = "1" ] || [ "$DISABLE_FLASHINFER_AUTOTUNE" 
   args+=(--disable-flashinfer-autotune)
 fi
 if [ -z "$TARGET_QUANTIZATION_CONFIG" ] && [ "$GDN_FP8" != "1" ]; then
-  TARGET_QUANTIZATION_CONFIG='{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|out_proj)$":"nvfp4_weight_only","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"nvfp4_weight_only"}}'
+  TARGET_QUANTIZATION_CONFIG='{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|out_proj)$":"nvfp4_weight_only","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"nvfp4_weight_only","re:.*\\.self_attn\\.(qkv_proj|o_proj)$":"fp8_per_channel"}}'
 fi
 case "$TARGET_QUANTIZATION_CONFIG" in
   ""|off|none|false|0) ;;
   *) args+=(--quantization-config "$TARGET_QUANTIZATION_CONFIG") ;;
 esac
+if [ "${ENABLE_PREFIX_CACHING:-1}" = "1" ] || [ "${ENABLE_PREFIX_CACHING:-1}" = "true" ]; then
+  args+=(--enable-prefix-caching)
+fi
 case "$SPECULATIVE_CONFIG" in
   off|none|false|0) ;;
   *) args+=(--speculative-config "$SPECULATIVE_CONFIG") ;;
