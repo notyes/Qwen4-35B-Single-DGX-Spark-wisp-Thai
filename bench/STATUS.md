@@ -1,12 +1,12 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
 Updated: 2026-12-04 10:50 PM ET
-Active branch: `release/v1.1` (`v1.6.0`, unreleased)
-Shipped on `main`: `v1.5.0` (PR #9, commit `c953696`)
+Active branch: `release/v1.1`
+Shipped on `main`: `v1.6.0` (T65b)
 
 ## Current Best Recipe
 
-- **Version and keep:** `T65b`, `v1.6.0 (unreleased)` keep on `release/v1.1`: stock `RadixArk/Qwen4-35B-A3B-NVFP4` with online quantization (`140` Marlin NVFP4 weight-only GDN + `shared_expert` + `20` `fp8_per_channel` QSA `self_attn.{qkv_proj,o_proj}`, keeping `indexer` BF16; zero offline conversion), `--moe-backend marlin` (`MarlinExperts` W4A16), `VLLM_MARLIN_USE_ATOMIC_ADD=1`, `--enable-prefix-caching`, plus `T51a` (`98,304`-row FP8 trimmed DFlash2 draft head, full 248K FP8 verifier head, NVFP4 draft MLP + `fc`).
+- **Version and keep:** `T65b`, `v1.6.0` keep on `release/v1.1`: stock `RadixArk/Qwen4-35B-A3B-NVFP4` with online quantization (`140` Marlin NVFP4 weight-only GDN + `shared_expert` + `20` `fp8_per_channel` QSA `self_attn.{qkv_proj,o_proj}`, keeping `indexer` BF16; zero offline conversion), `--moe-backend marlin` (`MarlinExperts` W4A16), `VLLM_MARLIN_USE_ATOMIC_ADD=1`, `--enable-prefix-caching`, plus `T51a` (`98,304`-row FP8 trimmed DFlash2 draft head, full 248K FP8 verifier head, NVFP4 draft MLP + `fc`).
 - **Realistic single-stream decode:** `104.10` median (`104.20` mean) first boot and **103.31 tok/s** median (**101.97** mean, sd 4.13) cold replay versus `102.25 tok/s` on `T62b`, `85.03 tok/s` on `v1.5.0` (**+21.5%**), and `32.76 tok/s` on `v1.0.0` (**3.15x**). `8/8` realistic tools; zero degenerations.
 - **Quick bench, cold replay:** prose, code and image **91.55 / 109.07 / 101.77 tok/s** greedy; **84.73 / 100.31 / 98.83 tok/s** sampled.
 - **Long-context decode, cold replay:** **140.13 / 115.25 / 101.17 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens; all needles found. Aggregate c4/c8: **212.51 / 288.38 tok/s**. KV pool: **1,893,582 tokens** (7.22x at 262K).

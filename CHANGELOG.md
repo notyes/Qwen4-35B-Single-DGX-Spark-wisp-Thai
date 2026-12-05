@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.6.0 (unreleased)
+## v1.6.0 (2026-12-04)
 
 Stack five keeps on top of `v1.5.0` (`T47`) to reach **103.3 tok/s** on
 realistic agent turns, **212.5 tok/s** at c4, and **288.4 tok/s** at c8 with
