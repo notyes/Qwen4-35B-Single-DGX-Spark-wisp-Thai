@@ -2,12 +2,12 @@
 
 ## v1.6.0 (unreleased)
 
-Stack five keeps on top of `v1.5.0` (`T47`) to reach **103.3 tok/s** on
-realistic agent turns, **212.5 tok/s** at c4, and **288.4 tok/s** at c8 with
-zero offline checkpoint conversion:
+Stack six keeps on top of `v1.5.0` (`T47`) to reach **104.3 tok/s** median
+(**107.9** mean) on realistic agent turns, **144.8 tok/s** at 4K, **102.6
+tok/s** at 100K, **212.3 tok/s** at c4, and **290.1 tok/s** at c8 with zero
+offline checkpoint conversion:
 1. Trim the DFlash2 drafter's FP8 LM head from 248,320 rows to **98,304 rows**
-   (top 98,028 BPE merge ranks plus all 276 special tokens, `T51a`) while
-   keeping the target verifier on the full 248,320-row FP8 LM head via
+   (top 98,028 BPE merge ranks plus all 276 special tokens, `T51a`) via
    `tools/apply_dflash2_taps.py`.
 2. Replace offline GDN FP8 checkpoint rewriting with online **Marlin NVFP4
    weight-only** quantization (`--quantization-config`, `T55b`) on all 60 GDN
@@ -21,23 +21,26 @@ zero offline checkpoint conversion:
    `--enable-prefix-caching` (`T62b`).
 5. Switch routed MoE experts to **`--moe-backend marlin`** (`MarlinExperts`
    W4A16 with BF16 activations and `VLLM_MARLIN_USE_ATOMIC_ADD=1`, `T65b`).
+6. Quantize the full 248,320-row verifier LM head to **Marlin NVFP4
+   weight-only** (`draft_lm_head_quantization="nvfp4"`, 254 MB instead of 509
+   MB FP8) while keeping the 98,304-row draft LM head in FP8 (`T68`).
 
-- Realistic agent decode: 104.10 median / 104.20 mean first screen and
-  **103.31 tok/s** median (**101.97** mean, sd 4.13) after a cold restart, up
-  **21.5%** from v1.5.0 and **3.15x** v1.0.0. Tool calls 8/8, zero degenerated
+- Realistic agent decode: 107.69 median / 107.10 mean first screen and
+  **104.28 tok/s** median (**107.85** mean, sd 8.36, all 8/8 trajectories over
+  100 tok/s, peak 121.59) after a cold restart, up **22.6%** median (**26.8%**
+  mean) from v1.5.0 and **3.18x** v1.0.0. Tool calls 8/8, zero degenerated
   trajectories.
-- Cold quick prose/code/image medians: **91.55 / 109.07 / 101.77 tok/s** greedy
-  and **84.73 / 100.31 / 98.83 tok/s** sampled.
-- Cold context decode: **140.13 / 115.25 / 101.17 tok/s** at 4,008 / 32,004 /
+- Cold quick prose/code/image medians: **87.60 / 115.30 / 106.10 tok/s** greedy
+  and **88.12 / 109.71 / 97.98 tok/s** sampled.
+- Cold context decode: **144.75 / 106.85 / 102.59 tok/s** at 4,008 / 32,004 /
   99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
-  **212.51 / 288.38 tok/s**.
-- GPU KV cache capacity: **1,893,582 tokens** (7.22x concurrency at 262K).
+  **212.27 / 290.09 tok/s** (299.06 peak at c8).
+- GPU KV cache capacity: **1,905,105 tokens** (7.27x concurrency at 262K).
 - Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
-  v2 reference with **0 loops, 0 warnings, 35/38 ok**: chain 10/10 (1.00),
-  math 5/5 (1.00), code 3/4 (0.95, matching v1.0.0), tools **6/6** (1.00 vs
-  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score 0.4807, ok 8 /
-  wrong 2 vs v1.0.0 6/10, ok 6 / wrong 4). Functional checks passed 9/9 on
-  both boots.
+  v2 reference with **0 loops, 0 warnings, 36/38 ok**: chain 10/10 (1.00),
+  math 5/5 (1.00), code 3/4 (0.75), tools **6/6** (1.00 vs v1.0.0 5/6),
+  needles 3/3 (1.00), list300 **9/10** (score **0.5637**, ok 9 / wrong 1 vs
+  v1.0.0 6/10, score 0.5313). Functional checks passed 9/9 on both boots.
 
 ## v1.5.0 (2026-12-04)
 

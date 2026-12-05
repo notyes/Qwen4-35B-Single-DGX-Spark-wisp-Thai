@@ -216,7 +216,7 @@ def patch_dflash_draft_head() -> None:
             "        speculative_config.draft_lm_head_quantization,\n"
             '        can_share=not getattr(dflash_model.config, "has_own_lm_head", False),\n'
             "    )\n"
-            '    if verifier_fp8_head is not None and speculative_config.draft_lm_head_quantization == "fp8":\n'
+            '    if verifier_fp8_head is not None and speculative_config.draft_lm_head_quantization in ("fp8", "nvfp4"):\n'
             "        import os, torch\n"
             "        from vllm.model_executor.layers.vocab_parallel_embedding import ParallelLMHead\n"
             "        from vllm.model_executor.layers.logits_processor import LogitsProcessor\n"
@@ -265,7 +265,8 @@ def patch_dflash_draft_head() -> None:
             '                scale=float(draft_cfg.get("output_multiplier", 1.0)),\n'
             "                soft_cap=softcap if softcap > 0 else None,\n"
             "            )\n"
-            '            print(f"apply_dflash2_taps.py: verifier=FP8({full_v}) draft=FP8_trimmed({trim_n})", flush=True)\n'
+            '            vq = speculative_config.draft_lm_head_quantization.upper()\n'
+            '            print(f"apply_dflash2_taps.py: verifier={vq}({full_v}) draft=FP8_trimmed({trim_n})", flush=True)\n'
             "        else:\n"
             '            print("apply_dflash2_taps.py: shared FP8 lm_head for verifier and draft", flush=True)',
             "dflash/utils.py share_target_lm_head",
