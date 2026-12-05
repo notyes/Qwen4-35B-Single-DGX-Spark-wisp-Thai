@@ -249,7 +249,7 @@ def patch_dflash_draft_head() -> None:
             "                    padding_size=128,\n"
             '                    prefix=raw_target_head.prefix + ".trimmed",\n'
             "                    disable_tp=True,\n"
-            '                    quant_method=_LM_HEAD_METHODS["fp8"](),\n'
+            '                    quant_method=_LM_HEAD_METHODS[os.environ.get("QWEN4_DFLASH_TRIM_QUANT", "nvfp4")](),\n'
             "                )\n"
             "            draft_trimmed.weight = torch.nn.Parameter(trimmed_bf16, requires_grad=False)\n"
             "            draft_trimmed.quant_method.process_weights_after_loading(draft_trimmed)\n"
@@ -266,7 +266,8 @@ def patch_dflash_draft_head() -> None:
             "                soft_cap=softcap if softcap > 0 else None,\n"
             "            )\n"
             '            vq = speculative_config.draft_lm_head_quantization.upper()\n'
-            '            print(f"apply_dflash2_taps.py: verifier={vq}({full_v}) draft=FP8_trimmed({trim_n})", flush=True)\n'
+            '            dq = os.environ.get("QWEN4_DFLASH_TRIM_QUANT", "nvfp4").upper()\n'
+            '            print(f"apply_dflash2_taps.py: verifier={vq}({full_v}) draft={dq}_trimmed({trim_n})", flush=True)\n'
             "        else:\n"
             '            print("apply_dflash2_taps.py: shared FP8 lm_head for verifier and draft", flush=True)',
             "dflash/utils.py share_target_lm_head",
