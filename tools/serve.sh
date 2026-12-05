@@ -84,6 +84,9 @@ esac
 if [ "${ENABLE_PREFIX_CACHING:-1}" = "1" ] || [ "${ENABLE_PREFIX_CACHING:-1}" = "true" ]; then
   args+=(--enable-prefix-caching)
 fi
+if [ -n "${MOE_BACKEND:-marlin}" ] && [ "${MOE_BACKEND:-marlin}" != "auto" ]; then
+  args+=(--moe-backend "${MOE_BACKEND:-marlin}")
+fi
 case "$SPECULATIVE_CONFIG" in
   off|none|false|0) ;;
   *) args+=(--speculative-config "$SPECULATIVE_CONFIG") ;;
