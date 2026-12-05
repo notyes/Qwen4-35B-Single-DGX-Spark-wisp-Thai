@@ -28,18 +28,18 @@ that serves the original checkpoint with no speedups.
 
 | Workload | Settings | This recipe | v1.0.0 | Speedup |
 |---|---|---:|---:|---:|
-| Agent turns | Sampled, thinking on, tool calls | **91.8** | 32.8 | 2.80× |
-| Prose | Temperature 0 | **88.7** | 33.5 | 2.65× |
-| Code | Temperature 0 | **122.2** | 33.3 | 3.67× |
-| Prose about an image | Temperature 0 | **89.4** | 33.2 | 2.69× |
-| Prose | Sampled, temperature 1.0 | **79.2** | 32.7 | 2.42× |
-| Code | Sampled, temperature 1.0 | **95.9** | 32.6 | 2.94× |
-| Prose about an image | Sampled, temperature 1.0 | **84.1** | 32.0 | 2.63× |
-| 4 requests at once | Sampled, total of all 4 | **193.3** | 110.9 | 1.74× |
-| 8 requests at once | Sampled, total of all 8 | **263.3** | 172.2 | 1.53× |
-| 4K-token prompt | Sampled | **107.6** | not measured | |
-| 32K-token prompt | Sampled | **115.7** | not measured | |
-| 100K-token prompt | Sampled | **97.4** | not measured | |
+| Agent turns | Sampled, thinking on, tool calls | **94.4** | 32.8 | 2.88× |
+| Prose | Temperature 0 | **84.4** | 33.5 | 2.52× |
+| Code | Temperature 0 | **105.0** | 33.3 | 3.16× |
+| Prose about an image | Temperature 0 | **88.2** | 33.2 | 2.66× |
+| Prose | Sampled, temperature 1.0 | **76.6** | 32.7 | 2.34× |
+| Code | Sampled, temperature 1.0 | **96.4** | 32.6 | 2.96× |
+| Prose about an image | Sampled, temperature 1.0 | **86.3** | 32.0 | 2.70× |
+| 4 requests at once | Sampled, total of all 4 | **200.1** | 110.9 | 1.80× |
+| 8 requests at once | Sampled, total of all 8 | **267.8** | 172.2 | 1.56× |
+| 4K-token prompt | Sampled | **129.8** | not measured | |
+| 32K-token prompt | Sampled | **96.2** | not measured | |
+| 100K-token prompt | Sampled | **89.7** | not measured | |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
