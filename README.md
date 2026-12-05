@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.5.0: 85 tok/s on agent turns, 2.60x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 85.0 tok/s). 79 tok/s on prose and 105 tok/s on code at temperature 0, 255 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.6.0: 103 tok/s on agent turns, 3.15x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 103.3 tok/s). 92 tok/s on prose and 109 tok/s on code at temperature 0, 288 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -22,27 +22,27 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for the current release (v1.5.0), one request at a time unless noted. v1.0.0 is the minimal recipe
+Output tokens per second for the current release (v1.6.0), one request at a time unless noted. v1.0.0 is the minimal recipe
 that serves the original checkpoint with no speedups.
 
 | Workload | Settings | This recipe | v1.0.0 | Speedup |
 |---|---|---:|---:|---:|
-| Agent turns | Sampled, thinking on, tool calls | **85.0** | 32.8 | 2.60× |
-| Prose | Temperature 0 | **79.0** | 33.5 | 2.36× |
-| Code | Temperature 0 | **104.5** | 33.3 | 3.14× |
-| Prose about an image | Temperature 0 | **79.5** | 33.2 | 2.39× |
-| Prose | Sampled, temperature 1.0 | **69.9** | 32.7 | 2.14× |
-| Code | Sampled, temperature 1.0 | **89.4** | 32.6 | 2.74× |
-| Prose about an image | Sampled, temperature 1.0 | **80.7** | 32.0 | 2.52× |
-| 4 requests at once | Sampled, total of all 4 | **179.9** | 110.9 | 1.62× |
-| 8 requests at once | Sampled, total of all 8 | **255.3** | 172.2 | 1.48× |
-| 4K-token prompt | Sampled | **103.2** | not measured | |
-| 32K-token prompt | Sampled | **90.0** | not measured | |
-| 100K-token prompt | Sampled | **85.0** | not measured | |
+| Agent turns | Sampled, thinking on, tool calls | **103.3** | 32.8 | 3.15× |
+| Prose | Temperature 0 | **91.6** | 33.5 | 2.73× |
+| Code | Temperature 0 | **109.1** | 33.3 | 3.28× |
+| Prose about an image | Temperature 0 | **101.8** | 33.2 | 3.07× |
+| Prose | Sampled, temperature 1.0 | **84.7** | 32.7 | 2.59× |
+| Code | Sampled, temperature 1.0 | **100.3** | 32.6 | 3.08× |
+| Prose about an image | Sampled, temperature 1.0 | **98.8** | 32.0 | 3.09× |
+| 4 requests at once | Sampled, total of all 4 | **212.5** | 110.9 | 1.92× |
+| 8 requests at once | Sampled, total of all 8 | **288.4** | 172.2 | 1.67× |
+| 4K-token prompt | Sampled | **140.1** | not measured | |
+| 32K-token prompt | Sampled | **115.3** | not measured | |
+| 100K-token prompt | Sampled | **101.2** | not measured | |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.5.0). Agent turns, sampled with tools, 32.8 and 85.0. English prose 33.5 and 79.0. Code 33.3 and 104.5. Prose about an image 33.2 and 79.5. 4 requests at once, total, 110.9 and 179.9. 8 requests at once, total, 172.2 and 255.3." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.6.0). Agent turns, sampled with tools, 32.8 and 103.3. English prose 33.5 and 91.6. Code 33.3 and 109.1. Prose about an image 33.2 and 101.8. 4 requests at once, total, 110.9 and 212.5. 8 requests at once, total, 172.2 and 288.4." src="media/speed-chart-light.png">
 </picture>
 
 ## Quality
@@ -52,7 +52,7 @@ unchanged. This recipe matches or beats it on every fixed test.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.5.0). 60-step chain 10 of 10 and 10 of 10. Math 5 of 5 and 5 of 5. Code 3 of 4 and 4 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 6 of 10 and 10 of 10." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.6.0). 60-step chain 10 of 10 and 10 of 10. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 6 of 10 and 8 of 10." src="media/quality-chart-light.png">
 </picture>
 
 <details><summary><b>How these were measured</b></summary>
@@ -71,27 +71,18 @@ chain and list tests, compared against a fresh v1.0.0 run; 0 thinking loops in
 
 ```bash
 cp .env.example .env   # optional; defaults work without edits
-./start.sh             # prepare GDN FP8 weights, then start Compose
+./start.sh             # fetch the drafter if needed, then start Compose
 ./tools/check.py       # verify every capability, exits nonzero on failure
 ```
 
 The server listens on `http://127.0.0.1:8000/v1` (change `PORT` in `.env`).
 
-The first start does two one-time steps:
-
-- Builds a local derived checkpoint from the pinned RadixArk snapshot (CPU
-  only, about 25 GiB of extra disk). It rewrites five shards, links the rest
-  back to `HF_CACHE`, and caches the result in `DERIVED_MODEL_CACHE`
-  (`~/.cache/qwen4-vllm/derived` by default). Keep the original Hugging Face
-  snapshot available.
-- Downloads the pinned DFlash2 drafter (`RadixArk/Qwen4-35B-A3B-Dflash2`,
-  about 0.8 GB) into `HF_CACHE` unless it is already cached.
-
-Later starts skip both. If a conversion was interrupted, point
-`DERIVED_MODEL_CACHE` at a fresh directory and run `./start.sh` again. Set
-`HF_HUB_OFFLINE=1` to run offline from a complete cached snapshot. Run
-`docker compose up -d --wait` directly only after the derived checkpoint
-exists, or with `GDN_FP8=0`.
+The recipe serves the stock RadixArk snapshot directly; all weight
+quantization happens online at load time, so no derived checkpoint is written
+to disk. The first start downloads the pinned DFlash2 drafter
+(`RadixArk/Qwen4-35B-A3B-Dflash2`, about 0.8 GB) into `HF_CACHE` unless it is
+already cached. Set `HF_HUB_OFFLINE=1` to run offline from a complete cached
+snapshot.
 
 ## Settings
 
@@ -112,11 +103,29 @@ To use the model's built-in MTP head instead (no drafter download):
 
 Set `SPECULATIVE_CONFIG=off` to disable speculation, or pass your own JSON.
 
-**FP8 GDN weights** (`GDN_FP8`). On by default. Set `GDN_FP8=0` to serve the
-BF16 trunk or a custom `MODEL_PATH`. Disabling both speculation and `GDN_FP8`
-gives the v1.0.0 settings.
+**Online weight quantization** (`TARGET_QUANTIZATION_CONFIG`). Empty by
+default, which applies Marlin NVFP4 weight-only to the 60 GDN and 80 shared
+expert projections and FP8 per-channel to the 20 attention projections (the
+indexer stays BF16):
 
-The default KV cache holds 1,831,167 tokens, about 7.0 full 262K contexts.
+```json
+{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|out_proj)$":"nvfp4_weight_only","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"nvfp4_weight_only","re:.*\\.self_attn\\.(qkv_proj|o_proj)$":"fp8_per_channel"}}
+```
+
+Set it to `off` to load the checkpoint weights unchanged. `GDN_FP8=1` builds
+and serves the older offline block-FP8 GDN checkpoint (v1.5.0 and earlier)
+instead.
+
+**MoE backend** (`MOE_BACKEND`). `marlin` by default (W4A16 experts). Set
+`auto` to let vLLM choose.
+
+**Prefix caching** (`ENABLE_PREFIX_CACHING`). On by default; set `0` to turn
+it off.
+
+Setting `SPECULATIVE_CONFIG=off`, `TARGET_QUANTIZATION_CONFIG=off`,
+`MOE_BACKEND=auto` and `ENABLE_PREFIX_CACHING=0` gives the v1.0.0 settings.
+
+The default KV cache holds 1,893,582 tokens, about 7.2 full 262K contexts.
 
 ## Exact versions and pins
 
@@ -216,11 +225,11 @@ therefore:
 - `compose.yaml`, `.env`, `.env.example`: the recipe and every knob
 - `start.sh`: guarded one-command start
 - `tools/serve.sh`: maps env vars to `vllm serve` flags
-- `tools/prepare-gdn-fp8.sh`, `tools/quantize_trunk_fp8.py`: build the local GDN FP8 checkpoint
+- `tools/prepare-gdn-fp8.sh`, `tools/quantize_trunk_fp8.py`: build the optional offline GDN FP8 checkpoint (`GDN_FP8=1`)
 - `tools/health.sh`: container healthcheck
 - `tools/check.py`: stdlib-only functional verification
 - `bench/`: frozen, hash-checked benchmark and quality gates
-- `media/`: header image and speed and quality charts (HTML sources, `render-header.sh`, PNG/JPEG outputs)
+- `media/`: header image and speed and quality charts (chart HTML sources, PNG/JPEG outputs)
 - `CHANGELOG.md`: release notes with measured numbers
 
 ## Follow along

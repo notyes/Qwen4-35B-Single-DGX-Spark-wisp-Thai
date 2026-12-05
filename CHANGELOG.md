@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.6.0 (2026-12-04)
+
+Stack five keeps on top of `v1.5.0` (`T47`) to reach **103.3 tok/s** on
+realistic agent turns, **212.5 tok/s** at c4, and **288.4 tok/s** at c8 with
+zero offline checkpoint conversion:
+1. Trim the DFlash2 drafter's FP8 LM head from 248,320 rows to **98,304 rows**
+   (top 98,028 BPE merge ranks plus all 276 special tokens, `T51a`) while
+   keeping the target verifier on the full 248,320-row FP8 LM head via
+   `tools/apply_dflash2_taps.py`.
+2. Replace offline GDN FP8 checkpoint rewriting with online **Marlin NVFP4
+   weight-only** quantization (`--quantization-config`, `T55b`) on all 60 GDN
+   projections (`linear_attn.{in_proj_qkvz,out_proj}`) and all 80 shared
+   expert projections (`mlp.shared_expert.{gate_up_proj,down_proj}`) directly
+   on the stock `RadixArk/Qwen4-35B-A3B-NVFP4` snapshot. No derived checkpoint
+   on disk is required, and engine init drops by ~23 s.
+3. Enable `VLLM_MARLIN_USE_ATOMIC_ADD=1` (`T56a`) for all Marlin NVFP4 kernels.
+4. Add online **`fp8_per_channel`** quantization on the 20 QSA attention
+   projections (`self_attn.{qkv_proj,o_proj}`, keeping `indexer` in BF16) plus
+   `--enable-prefix-caching` (`T62b`).
+5. Switch routed MoE experts to **`--moe-backend marlin`** (`MarlinExperts`
+   W4A16 with BF16 activations and `VLLM_MARLIN_USE_ATOMIC_ADD=1`, `T65b`).
+
+- Realistic agent decode: 104.10 median / 104.20 mean first screen and
+  **103.31 tok/s** median (**101.97** mean, sd 4.13) after a cold restart, up
+  **21.5%** from v1.5.0 and **3.15x** v1.0.0. Tool calls 8/8, zero degenerated
+  trajectories.
+- Cold quick prose/code/image medians: **91.55 / 109.07 / 101.77 tok/s** greedy
+  and **84.73 / 100.31 / 98.83 tok/s** sampled.
+- Cold context decode: **140.13 / 115.25 / 101.17 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
+  **212.51 / 288.38 tok/s**.
+- GPU KV cache capacity: **1,893,582 tokens** (7.22x concurrency at 262K).
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **0 loops, 0 warnings, 35/38 ok**: chain 10/10 (1.00),
+  math 5/5 (1.00), code 3/4 (0.95, matching v1.0.0), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score 0.4807, ok 8 /
+  wrong 2 vs v1.0.0 6/10, ok 6 / wrong 4). Functional checks passed 9/9 on
+  both boots.
+
 ## v1.5.0 (2026-12-04)
 
 Quantize the shared DFlash2 and target verifier LM head to FP8 (T45 + T47)
