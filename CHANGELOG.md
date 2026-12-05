@@ -1,14 +1,40 @@
 # Changelog
 
-## v1.6.0 (unreleased)
+## v1.7.0 (unreleased)
 
-Stack seven keeps on top of `v1.5.0` (`T47`) to reach **104.4 tok/s** median
-(**106.2** mean) on realistic agent turns, **99.9 tok/s** greedy prose,
-**112.7 tok/s** image, **145.1 / 128.0 / 107.6 tok/s** at 4K/32K/100K,
-**216.9 tok/s** at c4, **295.6 tok/s** at c8 (300.9 peak), and **2.01M KV
-tokens** with zero offline checkpoint conversion:
-1. Trim the DFlash2 drafter's LM head from 248,320 rows to **98,304 rows**
-   (top 98,028 BPE merge ranks plus all 276 special tokens, `T51a`) via
+Stack two keeps on top of `v1.6.0` (`T65b`):
+1. Quantize both the full 248,320-row verifier LM head (`T68`) and the
+   98,304-row trimmed draft LM head (`T69a`) to **Marlin NVFP4 weight-only**.
+2. Enable **`--kv-cache-dtype fp8`** while keeping `indexer_kv_dtype=bf16`
+   (`T69b`/`T69c`), raising prose, image, long-context decode (+21 tok/s at
+   32K, +5 tok/s at 100K), prefill (>5,000 tok/s), c4/c8, and KV capacity
+   (2.01M tokens).
+
+- Realistic agent decode: 110.03 (`T69a`) / 110.54 (`T69b`) first screens and
+  **104.41 tok/s** median (**106.21** mean, sd 6.36) after a cold restart, up
+  from 103.31 median / 101.97 mean on v1.6.0 and **3.19x** v1.0.0. Tool calls
+  8/8, zero degenerated trajectories.
+- Cold quick prose/code/image medians: **99.94 / 118.07 / 112.70 tok/s**
+  greedy and **92.48 / 109.18 / 98.74 tok/s** sampled.
+- Cold context decode: **145.10 / 127.95 / 107.59 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found; prefill 4,749 / 5,154 / 5,076
+  tok/s). Aggregate c4/c8: **216.90 / 295.61 tok/s** (300.9 peak at c8).
+- GPU KV cache capacity: **2,009,054 tokens** (7.66x concurrency at 262K).
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **0 loops, 0 warnings, 36/38 ok**: chain 10/10 (1.00),
+  math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score **0.5497**, ok 8 /
+  wrong 2 vs v1.0.0 6/10, score 0.5313). Functional checks passed 9/9 on both
+  boots.
+
+## v1.6.0 (2026-12-04)
+
+Stack five keeps on top of `v1.5.0` (`T47`) to reach **103.3 tok/s** on
+realistic agent turns, **212.5 tok/s** at c4, and **288.4 tok/s** at c8 with
+zero offline checkpoint conversion:
+1. Trim the DFlash2 drafter's FP8 LM head from 248,320 rows to **98,304 rows**
+   (top 98,028 BPE merge ranks plus all 276 special tokens, `T51a`) while
+   keeping the target verifier on the full 248,320-row FP8 LM head via
    `tools/apply_dflash2_taps.py`.
 2. Replace offline GDN FP8 checkpoint rewriting with online **Marlin NVFP4
    weight-only** quantization (`--quantization-config`, `T55b`) on all 60 GDN
@@ -22,28 +48,23 @@ tokens** with zero offline checkpoint conversion:
    `--enable-prefix-caching` (`T62b`).
 5. Switch routed MoE experts to **`--moe-backend marlin`** (`MarlinExperts`
    W4A16 with BF16 activations and `VLLM_MARLIN_USE_ATOMIC_ADD=1`, `T65b`).
-6. Quantize the full 248,320-row verifier LM head (`T68`) and the 98,304-row
-   trimmed draft LM head (`T69a`) to **Marlin NVFP4 weight-only**.
-7. Enable **`--kv-cache-dtype fp8`** while keeping `indexer_kv_dtype=bf16`
-   (`T69b`/`T69c`), raising long-context decode (+21 tok/s at 32K, +5 tok/s at
-   100K), prefill (>5,000 tok/s), c4/c8, and KV capacity (2.01M tokens).
 
-- Realistic agent decode: 110.03 (`T69a`) / 110.54 (`T69b`) first screens and
-  **104.41 tok/s** median (**106.21** mean, sd 6.36) after a cold restart, up
-  **22.8%** median (**24.9%** mean) from v1.5.0 and **3.19x** v1.0.0. Tool
-  calls 8/8, zero degenerated trajectories.
-- Cold quick prose/code/image medians: **99.94 / 118.07 / 112.70 tok/s**
-  greedy and **92.48 / 109.18 / 98.74 tok/s** sampled.
-- Cold context decode: **145.10 / 127.95 / 107.59 tok/s** at 4,008 / 32,004 /
-  99,949 uncached tokens (all 3 needles found; prefill 4,749 / 5,154 / 5,076
-  tok/s). Aggregate c4/c8: **216.90 / 295.61 tok/s** (300.9 peak at c8).
-- GPU KV cache capacity: **2,009,054 tokens** (7.66x concurrency at 262K).
+- Realistic agent decode: 104.10 median / 104.20 mean first screen and
+  **103.31 tok/s** median (**101.97** mean, sd 4.13) after a cold restart, up
+  **21.5%** from v1.5.0 and **3.15x** v1.0.0. Tool calls 8/8, zero degenerated
+  trajectories.
+- Cold quick prose/code/image medians: **91.55 / 109.07 / 101.77 tok/s** greedy
+  and **84.73 / 100.31 / 98.83 tok/s** sampled.
+- Cold context decode: **140.13 / 115.25 / 101.17 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found). Aggregate c4/c8:
+  **212.51 / 288.38 tok/s**.
+- GPU KV cache capacity: **1,893,582 tokens** (7.22x concurrency at 262K).
 - Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
-  v2 reference with **0 loops, 0 warnings, 36/38 ok**: chain 10/10 (1.00),
-  math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs
-  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score **0.5497**, ok 8 /
-  wrong 2 vs v1.0.0 6/10, score 0.5313). Functional checks passed 9/9 on both
-  boots.
+  v2 reference with **0 loops, 0 warnings, 35/38 ok**: chain 10/10 (1.00),
+  math 5/5 (1.00), code 3/4 (0.95, matching v1.0.0), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score 0.4807, ok 8 /
+  wrong 2 vs v1.0.0 6/10, ok 6 / wrong 4). Functional checks passed 9/9 on
+  both boots.
 
 ## v1.5.0 (2026-12-04)
 
