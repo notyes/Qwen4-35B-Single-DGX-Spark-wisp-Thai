@@ -1,17 +1,17 @@
 # Qwen4-35B-A3B Optimization Status (release/v1.1)
 
-Updated: 2026-12-05 12:12 AM ET
+Updated: 2026-12-05 12:35 AM ET
 Active branch: `release/v1.1` (`v1.7.0`, unreleased)
 Shipped on `main`: `v1.6.0` (PR #10, commit `2020f8c`)
 
 ## Current Best Recipe
 
-- **Version and keep:** `T69c`, `v1.7.0 (unreleased)` keep on `release/v1.1`: `v1.6.0` (`T65b`: stock `RadixArk/Qwen4-35B-A3B-NVFP4`, online quantization: `140` Marlin NVFP4 GDN + `shared_expert`, `20` `fp8_per_channel` QSA, `--moe-backend marlin` W4A16, `VLLM_MARLIN_USE_ATOMIC_ADD=1`, `--enable-prefix-caching`, zero offline conversion) plus **Marlin NVFP4 248K verifier LM head** (`T68`), **Marlin NVFP4 98,304-row draft head** (`T69a`), and **`--kv-cache-dtype fp8`** keeping `indexer_kv_dtype=bf16` (`T69b`).
-- **Realistic single-stream decode:** `110.03` (`T69a`) / `110.54` (`T69b`) first screens and **104.41 tok/s** median (**106.21** mean, sd 6.36) cold replay versus `103.31` median / `101.97` mean on `v1.6.0` and `32.76 tok/s` on `v1.0.0` (**3.19x**). `8/8` realistic tools; zero degenerations.
-- **Quick bench, cold replay:** prose, code and image **99.94 / 118.07 / 112.70 tok/s** greedy; **92.48 / 109.18 / 98.74 tok/s** sampled.
-- **Long-context decode, cold replay:** **145.10 / 127.95 / 107.59 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens (prefill 4,749 / 5,154 / 5,076 tok/s); all needles found. Aggregate c4/c8: **216.90 / 295.61 tok/s** (300.9 peak at c8). KV pool: **2,009,054 tokens** (7.66x at 262K).
-- **Gate v2 (`qwen4_quality_v2`) vs `v1.0.0_quality_v2_ref.json`:** **PASS** (0 warnings, 0 regressions, 0/38 loops, **36/38 ok** vs v1.0.0 32/38 ok): chain 10/10 (1.0), math 5/5 (1.0), code **4/4** (1.0), tools **6/6** (1.0), needle 3/3 (1.0), list300 **8/10 (0.5497** vs v1.0.0 6/10, 0.5313).
-- **Competitor inbox:** Handled through 2026-12-04 11:30 PM (`v1.6.0` merged into `release/v1.1`, next keep `v1.7.0`); 11:36 PM Looped-Qwen4 experimental test queued after `T70`. Cover files deleted on `main` and left untouched.
+- **Version and keep:** `T70b`, `v1.7.0 (unreleased)` keep on `release/v1.1`: `v1.6.0` (`T65b`) plus **Marlin NVFP4 248K verifier LM head** (`T68`), **Marlin NVFP4 98,304-row draft head** (`T69a`), **`--kv-cache-dtype fp8`** (`T69b`/`T69c`), and **`--attention-config.indexer_kv_dtype fp8`** (`T70b`).
+- **Realistic single-stream decode:** `107.07` median (`109.25` mean) first screen and **106.49 tok/s** median (**108.84** mean, sd 7.19, all 8/8 over 100 tok/s) cold replay versus `103.31` median / `101.97` mean on `v1.6.0` (**+3.1%** median / **+6.7%** mean) and `32.76 tok/s` on `v1.0.0` (**3.25x**). `8/8` realistic tools; zero degenerations.
+- **Quick bench, cold replay:** prose, code and image **95.40 / 120.38 / 105.95 tok/s** greedy; **87.84 / 105.12 / 109.93 tok/s** sampled.
+- **Long-context decode, cold replay:** **157.33 / 110.28 / 107.37 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens (prefill 4,766 / 5,157 / 5,114 tok/s); all needles found. Aggregate c4/c8: **218.96 / 293.21 tok/s**. KV pool: **2,071,367 tokens** (7.90x at 262K).
+- **Gate v2 (`qwen4_quality_v2`) vs `v1.0.0_quality_v2_ref.json`:** **PASS** (0 warnings, 0 regressions, 0/38 loops, **36/38 ok** vs v1.0.0 32/38 ok): chain 10/10 (1.0), math 5/5 (1.0), code **4/4** (1.0), tools **6/6** (1.0), needle 3/3 (1.0), list300 **8/10 (0.5543** vs v1.0.0 6/10, 0.5313).
+- **Competitor inbox:** Handled through 2026-12-04 11:30 PM (`v1.6.0` merged into `release/v1.1`, next keep `v1.7.0`); 11:36 PM Looped-Qwen4 experimental test (`T71`) launching next. Cover files deleted on `main` and left untouched.
 - **Last trials:** `T04`, MTP=3, reached `50.53 tok/s`, below T01. `T03`, block FP8 dense trunk, reached `61.52 tok/s` (+18.9%) but regressed tool quality to 5/6. Neither qualifies.
 - **FP8 KV:** `T05` passed full quality and reached 3.19M cache tokens versus T01's 1.75M, but realistic speed did not improve (51.40 versus 51.72 tok/s). Not kept as the speed default.
 - **Matched public workload:** T01 BF16 KV measured `48.07` tok/s c1 and `142.36` c4 on the 512-token thinking-off benchmark; T05 main FP8 KV measured `46.62` and `138.59`. These are separate from the realistic agent benchmark and do not reproduce the competitor's exact memory and sequence caps.
