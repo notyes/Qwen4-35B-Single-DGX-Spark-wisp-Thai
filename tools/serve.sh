@@ -9,7 +9,8 @@ MODEL_PATH="${MODEL_PATH:-}"
 DFLASH_MODEL_ID="${DFLASH_MODEL_ID:-RadixArk/Qwen4-35B-A3B-Dflash2}"
 DFLASH_MODEL_REVISION="${DFLASH_MODEL_REVISION:-cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}"
 DFLASH_MODEL_PATH="${DFLASH_MODEL_PATH:-/root/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}"
-GDN_FP8="${GDN_FP8:-1}"
+GDN_FP8="${GDN_FP8:-0}"
+TARGET_QUANTIZATION_CONFIG="${TARGET_QUANTIZATION_CONFIG:-}"
 SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-Qwen4-35B-A3B}"
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8000}"
@@ -73,6 +74,13 @@ fi
 if [ "$DISABLE_FLASHINFER_AUTOTUNE" = "1" ] || [ "$DISABLE_FLASHINFER_AUTOTUNE" = "true" ]; then
   args+=(--disable-flashinfer-autotune)
 fi
+if [ -z "$TARGET_QUANTIZATION_CONFIG" ] && [ "$GDN_FP8" != "1" ]; then
+  TARGET_QUANTIZATION_CONFIG='{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|out_proj)$":"nvfp4_weight_only","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"nvfp4_weight_only"}}'
+fi
+case "$TARGET_QUANTIZATION_CONFIG" in
+  ""|off|none|false|0) ;;
+  *) args+=(--quantization-config "$TARGET_QUANTIZATION_CONFIG") ;;
+esac
 case "$SPECULATIVE_CONFIG" in
   off|none|false|0) ;;
   *) args+=(--speculative-config "$SPECULATIVE_CONFIG") ;;
