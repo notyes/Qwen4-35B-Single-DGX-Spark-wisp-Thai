@@ -20,26 +20,31 @@ class LauncherTests(unittest.TestCase):
         self.bin = self.home / "bin"
         self.bin.mkdir()
         self.log = self.home / "calls"
-        self.env = {**os.environ, "WISP_HOME": str(self.home), "CALLS": str(self.log),
+        self.log_input = self.home / "docker-output"
+        self.log_input.touch()
+        self.env = {**os.environ, "WISP_HOME": str(self.home), "CALLS": str(self.log), "LOG_INPUT": str(self.log_input),
                     "PATH": f"{self.bin}:{os.environ['PATH']}"}
         self.env.pop("WISP_HOST", None)
         self.env.pop("WISP_PORT", None)
         self.stub("docker", """if [[ "$1" == ps ]]; then
   printf '%s' "${RUNNING:-}"
+elif [[ "$*" == *" logs "* ]]; then
+  cat "$LOG_INPUT"
+  exit "${LOG_EXIT:-0}"
 else
   printf '%s|%s|%s|%s\\n' "$*" "$WISP_MODEL_PATH" "$WISP_SPECULATIVE_CONFIG" "$WISP_API_MODEL" >> "$CALLS"
   printf '%s:%s\\n' "$WISP_HOST" "$WISP_PORT" >> "$CALLS"
 fi""")
         self.stub("ss", 'printf "%s" "${LISTENER:-}"')
-        self.stub("awk", 'printf "%s\\n" "${MEM_KIB:-120000000}"')
+        self.stub("awk", 'case "${!#}" in /proc/meminfo) printf "%s\\n" "${MEM_KIB:-120000000}" ;; *) exec /usr/bin/awk "$@" ;; esac')
 
     def stub(self, name, body):
         path = self.bin / name
         path.write_text("#!/usr/bin/env bash\nset -eu\n" + body + "\n")
         path.chmod(0o755)
 
-    def run_wisp(self, action, **env):
-        return subprocess.run(["bash", str(self.launcher), action],
+    def run_wisp(self, action, *args, **env):
+        return subprocess.run(["bash", str(self.launcher), action, *args],
                               env={**self.env, **env}, capture_output=True, text=True)
 
     def model(self, mode="WispThai", missing=False):
@@ -125,3 +130,24 @@ fi""")
     def test_invalid_file_values_do_not_reach_docker(self):
         (self.checkout / ".env.wisp").write_text("WISP_HOST=127.0.0.1\nWISP_PORT=70000\n")
         self.assert_blocked("Invalid WISP_PORT")
+
+    def test_logs_filter_only_successful_rust_health(self):
+        rust = '(RustFrontend pid=218) INFO 12-06 15:20 [access_log.rs:47] HTTP response'
+        health = f'{rust} client=127.0.0.1:44252 method=GET uri="/health" version=HTTP/1.1 status=200 latency=21µs'
+        fail = health.replace("status=200", "status=503")
+        request = health.replace('uri="/health"', 'uri="/v1/models"')
+        similar = health.replace('uri="/health"', 'uri="/healthz"')
+        color = "\x1b[32m" + health + "\x1b[0m"
+        structural = "application says: " + health.replace("[access_log.rs:47]", "[other.rs:47]")
+        self.log_input.write_text("\n".join([health, color, fail, request, similar, structural]) + "\n")
+        r = self.run_wisp("logs")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [fail, request, similar, structural])
+        raw = self.run_wisp("logs", "--raw")
+        self.assertEqual(raw.stdout, self.log_input.read_text())
+
+    def test_log_viewer_preserves_compose_error(self):
+        self.log_input.write_text("compose diagnostic\n")
+        r = self.run_wisp("logs", LOG_EXIT="42")
+        self.assertEqual(r.returncode, 42)
+        self.assertIn("compose diagnostic", r.stdout)

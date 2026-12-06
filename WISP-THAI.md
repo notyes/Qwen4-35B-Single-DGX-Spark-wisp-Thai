@@ -21,7 +21,7 @@ bash wisp.sh logs
 bash wisp.sh stop
 ```
 
-`start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project.
+`start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project. The log viewer hides only successful Rust frontend `GET /health` (HTTP 200) lines; failures and other requests are still shown. Use `bash wisp.sh logs --raw` for unfiltered output. Docker's stored logs and healthcheck are unchanged.
 
 ## Optional LAN access
 

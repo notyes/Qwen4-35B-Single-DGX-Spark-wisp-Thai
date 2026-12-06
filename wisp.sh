@@ -108,7 +108,26 @@ PY
     printf 'Test API: http://127.0.0.1:%s/v1   model: %s\n' "$WISP_PORT" "$WISP_API_MODEL"
     ;;
   stop) "${compose[@]}" stop vllm ;;
-  logs) "${compose[@]}" logs --tail=100 -f vllm ;;
+  logs)
+    case "${2:-}" in
+      --raw) "${compose[@]}" logs --tail=100 -f vllm ;;
+      '')
+        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | awk '
+          BEGIN { ansi = sprintf("%c", 27) "[[][0-9;]*m" }
+          {
+            line = $0
+            gsub(ansi, "", line)
+            if (line ~ /\(RustFrontend pid=[0-9]+\)[[:space:]]+INFO[[:space:]]/ &&
+                line ~ /\[access_log\.rs:[0-9]+\][[:space:]]+HTTP response[[:space:]]/ &&
+                line ~ /[[:space:]]method=GET[[:space:]]+uri="\/health"[[:space:]]/ &&
+                line ~ /[[:space:]]status=200([[:space:]]|$)/) next
+            print
+            fflush()
+          }'
+        ;;
+      *) die 'Usage: bash wisp.sh logs [--raw]' ;;
+    esac
+    ;;
   help|-h|--help) printf '%s\n' 'Usage: bash wisp.sh {prepare|draft|config|start|stop|logs}' ;;
   *) die "Unknown command: $action" ;;
 esac
