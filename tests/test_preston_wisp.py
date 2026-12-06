@@ -13,15 +13,22 @@ class LauncherTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
+        self.checkout = self.home / "checkout"
+        self.checkout.mkdir()
+        self.launcher = self.checkout / "wisp.sh"
+        self.launcher.write_text((ROOT / "wisp.sh").read_text())
         self.bin = self.home / "bin"
         self.bin.mkdir()
         self.log = self.home / "calls"
         self.env = {**os.environ, "WISP_HOME": str(self.home), "CALLS": str(self.log),
                     "PATH": f"{self.bin}:{os.environ['PATH']}"}
+        self.env.pop("WISP_HOST", None)
+        self.env.pop("WISP_PORT", None)
         self.stub("docker", """if [[ "$1" == ps ]]; then
   printf '%s' "${RUNNING:-}"
 else
   printf '%s|%s|%s|%s\\n' "$*" "$WISP_MODEL_PATH" "$WISP_SPECULATIVE_CONFIG" "$WISP_API_MODEL" >> "$CALLS"
+  printf '%s:%s\\n' "$WISP_HOST" "$WISP_PORT" >> "$CALLS"
 fi""")
         self.stub("ss", 'printf "%s" "${LISTENER:-}"')
         self.stub("awk", 'printf "%s\\n" "${MEM_KIB:-120000000}"')
@@ -32,7 +39,7 @@ fi""")
         path.chmod(0o755)
 
     def run_wisp(self, action, **env):
-        return subprocess.run(["bash", str(ROOT / "wisp.sh"), action],
+        return subprocess.run(["bash", str(self.launcher), action],
                               env={**self.env, **env}, capture_output=True, text=True)
 
     def model(self, mode="WispThai", missing=False):
@@ -93,3 +100,28 @@ fi""")
     def test_stop_scopes_to_test_project(self):
         self.assertEqual(self.run_wisp("stop").returncode, 0)
         self.assertIn("-p qwen4-wisp -f compose.wisp.yaml stop vllm", self.log.read_text())
+
+    def test_lan_file_and_override(self):
+        (self.checkout / ".env.wisp").write_bytes(b"# LAN\r\nWISP_HOST=0.0.0.0\r\nWISP_PORT=19992")
+        r = self.run_wisp("config")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("0.0.0.0:19992", self.log.read_text())
+        r = self.run_wisp("config", WISP_HOST="127.0.0.1", WISP_PORT="19993")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("127.0.0.1:19993", self.log.read_text())
+
+    def test_normal_env_ignored(self):
+        (self.checkout / ".env").write_text("WISP_HOST=0.0.0.0\nWISP_PORT=9000\n")
+        r = self.run_wisp("config")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("127.0.0.1:18892", self.log.read_text())
+
+    def test_config_is_not_sourced(self):
+        marker = self.home / "must-not-exist"
+        (self.checkout / ".env.wisp").write_text(f'touch "{marker}"\n')
+        self.assert_blocked("supports only unquoted")
+        self.assertFalse(marker.exists())
+
+    def test_invalid_file_values_do_not_reach_docker(self):
+        (self.checkout / ".env.wisp").write_text("WISP_HOST=127.0.0.1\nWISP_PORT=70000\n")
+        self.assert_blocked("Invalid WISP_PORT")

@@ -1,6 +1,6 @@
 # Wisp Thai for Preston vLLM (experimental)
 
-This opt-in trial does not read the normal Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). The regular `./start.sh` and Compose setup are unchanged. Do not run two model servers simultaneously on one Spark.
+This opt-in trial reads only an optional `.env.wisp`, not the normal Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). The regular `./start.sh` and Compose setup are unchanged. Do not run two model servers simultaneously on one Spark.
 
 ## Prepare and run on the Spark
 
@@ -14,7 +14,7 @@ curl -fsS http://127.0.0.1:18892/v1/models
 python3 tools/check.py --url http://127.0.0.1:18892 --model Qwen4-35B-A3B-WispThai
 ```
 
-`prepare` downloads the pinned RadixArk NVFP4 snapshot (~47 GB), builds the pinned Wisp tool, and fetches a ~9 MB calibration file and only the first 16 MiB of the source GGUF for tokenizer verification. It validates pinned inputs and creates separate weights with only the BF16 output head edited. It never overwrites the stock weights or an existing Wisp output. The default start needs no draft checkpoint. Its port binds to loopback; use SSH forwarding to test from another computer. Only set `WISP_HOST=0.0.0.0` on a trusted LAN if direct access is required. No public port forwarding.
+`prepare` downloads the pinned RadixArk NVFP4 snapshot (~47 GB), builds the pinned Wisp tool, and fetches a ~9 MB calibration file and only the first 16 MiB of the source GGUF for tokenizer verification. It validates pinned inputs and creates separate weights with only the BF16 output head edited. It never overwrites the stock weights or an existing Wisp output. The default start needs no draft checkpoint.
 
 ```bash
 bash wisp.sh logs
@@ -22,6 +22,17 @@ bash wisp.sh stop
 ```
 
 `start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project.
+
+## Optional LAN access
+
+Without a local config, Wisp listens on `127.0.0.1:18892`. For direct access from a trusted LAN, opt in once:
+
+```bash
+cp -n .env.wisp.example .env.wisp
+bash wisp.sh config
+```
+
+The example sets `WISP_HOST=0.0.0.0` and `WISP_PORT=18892`. The local `.env.wisp` file is ignored by Git. Use plain, unquoted values on separate lines. Shell values such as `WISP_HOST=127.0.0.1 bash wisp.sh start` override the local file. If Wisp is running, stop and start it to apply the new bind. From LiteLLM on another machine use the Spark's LAN IP and port, not `0.0.0.0`. Do not forward this port publicly.
 
 ## Verify quality before comparing speed
 

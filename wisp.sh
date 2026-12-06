@@ -10,7 +10,20 @@ thai="$WISP_HOME/models/Qwen4-35B-A3B-NVFP4-WispThai"
 draft="$WISP_HOME/models/Qwen4-35B-A3B-Dflash2"
 model_rev=7d83fac3c8f038eebf69d6373e332853fb5001a7
 draft_rev=cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
-export WISP_PORT="${WISP_PORT:-18892}" WISP_HOST="${WISP_HOST:-127.0.0.1}"
+file_host=127.0.0.1
+file_port=18892
+if [[ -f .env.wisp ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    case "$line" in
+      ''|\#*) ;;
+      WISP_HOST=*) file_host="${line#*=}" ;;
+      WISP_PORT=*) file_port="${line#*=}" ;;
+      *) die '.env.wisp supports only unquoted WISP_HOST and WISP_PORT settings.' ;;
+    esac
+  done < .env.wisp
+fi
+export WISP_PORT="${WISP_PORT:-$file_port}" WISP_HOST="${WISP_HOST:-$file_host}"
 export WISP_CONTEXT="${WISP_CONTEXT:-16384}"
 [[ "$WISP_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( WISP_PORT <= 65535 )) || die 'Invalid WISP_PORT.'
 [[ "$WISP_CONTEXT" =~ ^[1-9][0-9]{0,5}$ ]] && (( WISP_CONTEXT <= 262144 )) || die 'Invalid WISP_CONTEXT.'
