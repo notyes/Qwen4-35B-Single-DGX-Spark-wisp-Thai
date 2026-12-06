@@ -69,6 +69,8 @@ chain and list tests, compared against a fresh v1.0.0 run; 0 thinking loops in
 
 ## Quickstart
 
+On the `wispThai` branch, `./start.sh` starts the separate Wisp + DFlash2 service at 131,072 context after `bash wisp.sh prepare`. It only downloads the draft if missing; see [the Wisp guide](WISP-THAI.md). For the unchanged upstream quickstart below, use `main`.
+
 ```bash
 cp .env.example .env   # optional; defaults work without edits
 ./start.sh             # fetch the drafter if needed, then start Compose

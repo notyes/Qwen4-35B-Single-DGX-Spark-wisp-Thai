@@ -9,12 +9,12 @@ Prerequisites: Docker with Compose and NVIDIA Container Toolkit, Python 3.11+ wi
 ```bash
 bash wisp.sh prepare
 bash wisp.sh config
-bash wisp.sh start
+./start.sh
 curl -fsS http://127.0.0.1:18892/v1/models
 python3 tools/check.py --url http://127.0.0.1:18892 --model Qwen4-35B-A3B-WispThai
 ```
 
-`prepare` downloads the pinned RadixArk NVFP4 snapshot (~47 GB), builds the pinned Wisp tool, and fetches a ~9 MB calibration file and only the first 16 MiB of the source GGUF for tokenizer verification. It validates pinned inputs and creates separate weights with only the BF16 output head edited. It never overwrites the stock weights or an existing Wisp output. The default start needs no draft checkpoint.
+`prepare` downloads the pinned RadixArk NVFP4 snapshot (~47 GB), builds the pinned Wisp tool, and fetches a ~9 MB calibration file and only the first 16 MiB of the source GGUF for tokenizer verification. It validates pinned inputs and creates separate weights with only the BF16 output head edited. It never overwrites the stock weights or an existing Wisp output. On this branch, `./start.sh` selects Wisp Thai, downloads the pinned draft only if absent, and starts DFlash2 at 131,072 context. If this exact Wisp server is already running, it stops only that service once the draft files are ready. It never stops normal Preston or sojufx. Override the context with `WISP_CONTEXT=98304 ./start.sh` when needed. For the target-only smoke without a draft checkpoint, use `bash wisp.sh start` (16K by default).
 
 ```bash
 bash wisp.sh logs

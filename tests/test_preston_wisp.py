@@ -17,23 +17,30 @@ class LauncherTests(unittest.TestCase):
         self.checkout.mkdir()
         self.launcher = self.checkout / "wisp.sh"
         self.launcher.write_text((ROOT / "wisp.sh").read_text())
+        self.start = self.checkout / "start.sh"
+        self.start.write_text((ROOT / "start.sh").read_text())
         self.bin = self.home / "bin"
         self.bin.mkdir()
         self.log = self.home / "calls"
+        self.running_file = self.home / "running"
         self.log_input = self.home / "docker-output"
         self.log_input.touch()
-        self.env = {**os.environ, "WISP_HOME": str(self.home), "CALLS": str(self.log), "LOG_INPUT": str(self.log_input),
+        self.env = {**os.environ, "WISP_HOME": str(self.home), "CALLS": str(self.log), "LOG_INPUT": str(self.log_input), "RUNNING_FILE": str(self.running_file),
                     "PATH": f"{self.bin}:{os.environ['PATH']}"}
         self.env.pop("WISP_HOST", None)
         self.env.pop("WISP_PORT", None)
+        self.env.pop("WISP_CONTEXT", None)
+        self.env.pop("WISP_DFLASH", None)
+        self.env.pop("WISP_VARIANT", None)
         self.stub("docker", """if [[ "$1" == ps ]]; then
-  printf '%s' "${RUNNING:-}"
+  if [[ -f "$RUNNING_FILE" ]]; then cat "$RUNNING_FILE"; else printf '%s' "${RUNNING:-}"; fi
 elif [[ "$*" == *" logs "* ]]; then
   cat "$LOG_INPUT"
   exit "${LOG_EXIT:-0}"
 else
   printf '%s|%s|%s|%s\\n' "$*" "$WISP_MODEL_PATH" "$WISP_SPECULATIVE_CONFIG" "$WISP_API_MODEL" >> "$CALLS"
-  printf '%s:%s\\n' "$WISP_HOST" "$WISP_PORT" >> "$CALLS"
+  printf '%s:%s context=%s\\n' "$WISP_HOST" "$WISP_PORT" "$WISP_CONTEXT" >> "$CALLS"
+  if [[ "$*" == *" stop vllm" ]]; then : > "$RUNNING_FILE"; fi
 fi""")
         self.stub("ss", 'printf "%s" "${LISTENER:-}"')
         self.stub("awk", 'case "${!#}" in /proc/meminfo) printf "%s\\n" "${MEM_KIB:-120000000}" ;; *) exec /usr/bin/awk "$@" ;; esac')
@@ -81,7 +88,7 @@ fi""")
     def test_port_running_or_low_memory(self):
         self.model()
         self.assert_blocked("Port 18892 is in use", LISTENER="LISTEN")
-        self.assert_blocked("existing Qwen4 server", RUNNING="qwen4-sglang")
+        self.assert_blocked("Another Qwen4 server", RUNNING="qwen4-sglang")
         self.assert_blocked("at least 100 GiB", MEM_KIB="1000")
 
     def test_target_only_defaults(self):
@@ -151,3 +158,54 @@ fi""")
         r = self.run_wisp("logs", LOG_EXIT="42")
         self.assertEqual(r.returncode, 42)
         self.assertIn("compose diagnostic", r.stdout)
+
+    def run_start(self, *args, **env):
+        return subprocess.run(["bash", str(self.start), *args],
+                              env={**self.env, **env}, capture_output=True, text=True)
+
+    def mock_draft_download(self):
+        self.stub("hf", """printf '%s\\n' "$*" >> "$CALLS"
+[[ "${DOWNLOAD_FAIL:-0}" == 0 ]] || exit 19
+dir="${!#}"
+mkdir -p "$dir"
+printf '{}' > "$dir/config.json"
+printf 'fixture' > "$dir/model.safetensors"
+""")
+
+    def test_fast_start_downloads_once_then_restarts_only_wisp(self):
+        self.model()
+        self.mock_draft_download()
+        self.running_file.write_text("qwen4-35b-vllm-wisp\n")
+        r = self.run_start()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        log = self.log.read_text()
+        self.assertIn("--revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7", log)
+        self.assertLess(log.index("download"), log.index("stop vllm"))
+        self.assertLess(log.index("stop vllm"), log.index("up -d --wait"))
+        self.assertIn("|/models/Qwen4-35B-A3B-NVFP4-WispThai||Qwen4-35B-A3B-WispThai", log)
+        self.assertIn("context=131072", log)
+        self.log.unlink()
+        r = self.run_start(WISP_CONTEXT="90000")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        log = self.log.read_text()
+        self.assertNotIn("download", log)
+        self.assertNotIn("stop vllm", log)
+        self.assertIn("context=90000", log)
+
+    def test_fast_start_failed_download_does_not_stop(self):
+        self.model()
+        self.mock_draft_download()
+        self.running_file.write_text("qwen4-35b-vllm-wisp\n")
+        r = self.run_start(DOWNLOAD_FAIL="1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("stop vllm", self.log.read_text())
+        self.assertEqual(self.running_file.read_text(), "qwen4-35b-vllm-wisp\n")
+
+    def test_fast_start_blocks_other_servers_and_missing_model(self):
+        self.mock_draft_download()
+        r = self.run_start()
+        self.assertIn("Missing target", r.stderr)
+        self.model()
+        r = self.run_start(RUNNING="qwen4-sglang")
+        self.assertIn("Another Qwen4 server", r.stderr)
+        self.assertFalse(self.log.exists())

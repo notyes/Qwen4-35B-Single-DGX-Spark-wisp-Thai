@@ -40,6 +40,37 @@ case "${WISP_DFLASH:-0}" in
   *) die 'Use WISP_DFLASH=0 or 1.' ;;
 esac
 compose=(docker compose --env-file /dev/null -p qwen4-wisp -f compose.wisp.yaml)
+require_target() {
+    [[ -s "$target/config.json" && -s "$target/model.safetensors.index.json" ]] ||
+      die "Missing target: $target. Run bash wisp.sh prepare first."
+    python3 - "$target" <<'PY'
+import json
+from pathlib import Path
+import re
+import sys
+
+target = Path(sys.argv[1])
+shards = set(json.loads((target / "model.safetensors.index.json").read_text())["weight_map"].values())
+if len(shards) != 11 or any(not re.fullmatch(r"model-\d{5}-of-00011\.safetensors", name)
+                           or not (target / name).is_file() or (target / name).stat().st_size == 0
+                           for name in shards):
+    sys.exit("Missing or invalid checkpoint shards.")
+PY
+}
+draft_ready() {
+  [[ -s "$draft/config.json" && -s "$draft/model.safetensors" ]]
+}
+download_draft() {
+    command -v hf >/dev/null || die 'Missing command: hf'
+    mkdir -p "$WISP_HOME/models"
+    HF_HOME="$WISP_HOME/cache/huggingface" hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision "$draft_rev" --local-dir "$draft"
+}
+check_running() {
+  running=$(docker ps --format '{{.Names}}') || die 'Cannot inspect running containers.'
+  if grep -Exq 'qwen4-sglang|qwen4-35b-vllm' <<< "$running"; then
+    die 'Another Qwen4 server is running. Pause it yourself before starting Wisp.'
+  fi
+}
 action="${1:-help}"
 case "$action" in
   prepare)
@@ -67,38 +98,33 @@ case "$action" in
           --wisp-bin "$work/wisp/target/release/wisp" --wisp-program "$work/wisp/examples/qwen4_thai_fix.wisp" --out "$thai")
     "$work/venv/bin/python" wisp/wisp_thai.py "${args[@]}"
     ;;
-  draft)
-    command -v hf >/dev/null || die 'Missing command: hf'
-    mkdir -p "$WISP_HOME/models"
-    HF_HOME="$WISP_HOME/cache/huggingface" hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision "$draft_rev" --local-dir "$draft"
+  draft) download_draft ;;
+  fast-start)
+    [[ "${WISP_DFLASH:-0}" == 1 ]] || die 'Use ./start.sh for the DFlash2 preset.'
+    require_target
+    check_running
+    if ! draft_ready; then
+      download_draft
+      draft_ready || die 'Downloaded DFlash2 snapshot is incomplete.'
+    fi
+    check_running
+    if grep -Fxq 'qwen4-35b-vllm-wisp' <<< "$running"; then
+      "${compose[@]}" stop vllm
+    fi
+    exec bash ./wisp.sh start
     ;;
   config) "${compose[@]}" config ;;
   start)
-    [[ -s "$target/config.json" && -s "$target/model.safetensors.index.json" ]] ||
-      die "Missing target: $target. Run bash wisp.sh prepare first."
+    require_target
     if [[ "${WISP_DFLASH:-0}" == 1 ]]; then
-      [[ -s "$draft/config.json" && -s "$draft/model.safetensors" ]] ||
-        die 'Missing DFlash2 snapshot. Run bash wisp.sh draft first.'
+      draft_ready || die 'Missing DFlash2 snapshot. Run bash wisp.sh draft first.'
     fi
-    python3 - "$target" <<'PY'
-import json
-from pathlib import Path
-import re
-import sys
-
-target = Path(sys.argv[1])
-shards = set(json.loads((target / "model.safetensors.index.json").read_text())["weight_map"].values())
-if len(shards) != 11 or any(not re.fullmatch(r"model-\d{5}-of-00011\.safetensors", name)
-                           or not (target / name).is_file() or (target / name).stat().st_size == 0
-                           for name in shards):
-    sys.exit("Missing or invalid checkpoint shards.")
-PY
     command -v ss >/dev/null || die 'Missing command: ss'
     listeners=$(ss -H -ltn "sport = :$WISP_PORT") || die 'Cannot check test port.'
     [[ -z "$listeners" ]] || die "Port $WISP_PORT is in use. Stop only the intended test server or choose another port."
-    running=$(docker ps --format '{{.Names}}') || die 'Cannot inspect running containers.'
-    if grep -Exq 'qwen4-sglang|qwen4-35b-vllm|qwen4-35b-vllm-wisp' <<< "$running"; then
-      die 'An existing Qwen4 server is running. Pause it yourself before starting the Wisp test.'
+    check_running
+    if grep -Fxq 'qwen4-35b-vllm-wisp' <<< "$running"; then
+      die 'The existing Qwen4 Wisp server is running. Stop it before starting another.'
     fi
     avail=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
     [[ "$avail" =~ ^[0-9]+$ ]] && (( avail >= 100*1024*1024 )) ||
