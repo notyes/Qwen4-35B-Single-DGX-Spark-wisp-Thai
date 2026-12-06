@@ -1,0 +1,55 @@
+name: qwen4-wisp
+services:
+  vllm:
+    image: vllm/vllm-openai:qwen4-arm64-cu132@sha256:d835af2c76ac370346ada7d8e8e61152fbf0a401b03f7732be3039fb49951d67
+    container_name: qwen4-35b-vllm-wisp
+    restart: "no"
+    gpus: all
+    network_mode: host
+    ipc: host
+    init: true
+    stop_grace_period: 60s
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    entrypoint: ["bash", "/tools/serve.sh"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MODEL_PATH: ${WISP_MODEL_PATH:?Use bash wisp.sh}
+      DFLASH_MODEL_PATH: /models/Qwen4-35B-A3B-Dflash2
+      SPECULATIVE_CONFIG: ${WISP_SPECULATIVE_CONFIG-off}
+      TARGET_QUANTIZATION_CONFIG: "off"
+      GDN_FP8: "0"
+      SERVED_MODEL_NAME: ${WISP_API_MODEL:?Use bash wisp.sh}
+      HOST: ${WISP_HOST:-127.0.0.1}
+      PORT: ${WISP_PORT:-18892}
+      GPU_MEMORY_UTILIZATION: "0.60"
+      MAX_MODEL_LEN: ${WISP_CONTEXT:-16384}
+      KV_CACHE_DTYPE: auto
+      INDEXER_KV_DTYPE: bf16
+      ENGRAM_DISK_OFFLOAD: "true"
+      DISABLE_FLASHINFER_AUTOTUNE: "1"
+      ENABLE_PREFIX_CACHING: "1"
+      MOE_BACKEND: marlin
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      VLLM_USE_RUST_FRONTEND: "1"
+      VLLM_MARLIN_USE_ATOMIC_ADD: "1"
+    volumes:
+      - ./tools:/tools:ro
+      - type: bind
+        source: ${WISP_HOME:?Use bash wisp.sh}/models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${WISP_HOME:?Use bash wisp.sh}/cache/huggingface:/root/.cache/huggingface
+      - ${WISP_HOME:?Use bash wisp.sh}/cache/vllm:/root/.cache/vllm
+      - ${WISP_HOME:?Use bash wisp.sh}/cache/flashinfer:/root/.cache/flashinfer
+      - ${WISP_HOME:?Use bash wisp.sh}/cache/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "bash", "/tools/health.sh"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20m

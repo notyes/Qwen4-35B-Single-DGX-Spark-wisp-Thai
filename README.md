@@ -240,3 +240,7 @@ Star or watch this repo for updates. My earlier recipe for the same hardware:
 ---
 
 Keywords: Qwen4, Qwen4-35B, Qwen4-35B-A3B, Qwen 4, DGX Spark, NVIDIA DGX Spark, single DGX Spark, GB10, Grace Blackwell, local LLM, MoE, multimodal, NVFP4, Docker, OpenAI-compatible API, inference recipe.
+
+## Optional Wisp Thai trial
+
+See [WISP-THAI.md](WISP-THAI.md) for an independent, opt-in Thai-head test on this vLLM recipe. It uses a separate checkpoint, cache, port and container; the standard Quickstart is unchanged.

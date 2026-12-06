@@ -1,0 +1,41 @@
+# Wisp Thai for Preston vLLM (experimental)
+
+This opt-in trial does not read the normal Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). The regular `./start.sh` and Compose setup are unchanged. Do not run two model servers simultaneously on one Spark.
+
+## Prepare and run on the Spark
+
+Prerequisites: Docker with Compose and NVIDIA Container Toolkit, Python 3.11+ with venv, Hugging Face `hf` CLI, Git, curl, Rust/Cargo with a working C build toolchain, and at least 110 GiB free before preparing. Pause inference during the CPU edit if memory is constrained.
+
+```bash
+bash wisp.sh prepare
+bash wisp.sh config
+bash wisp.sh start
+curl -fsS http://127.0.0.1:18892/v1/models
+python3 tools/check.py --url http://127.0.0.1:18892 --model Qwen4-35B-A3B-WispThai
+```
+
+`prepare` downloads the pinned RadixArk NVFP4 snapshot (~47 GB), builds the pinned Wisp tool, and fetches a ~9 MB calibration file and only the first 16 MiB of the source GGUF for tokenizer verification. It validates pinned inputs and creates separate weights with only the BF16 output head edited. It never overwrites the stock weights or an existing Wisp output. The default start needs no draft checkpoint. Its port binds to loopback; use SSH forwarding to test from another computer. Only set `WISP_HOST=0.0.0.0` on a trusted LAN if direct access is required. No public port forwarding.
+
+```bash
+bash wisp.sh logs
+bash wisp.sh stop
+```
+
+`start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project.
+
+## Verify quality before comparing speed
+
+1. Compare the edited and stock head with the same prompts, sampling and tools. Test the stock snapshot using `WISP_VARIANT=stock bash wisp.sh start` after stopping the previous trial. The shipped `tools/check.py` is a functional smoke test; add a Thai thinking-on prompt and a complete tool call/result round trip.
+2. If both pass, compare again with `bash wisp.sh draft` (pinned RadixArk DFlash2, ~0.8 GB) and then `WISP_DFLASH=1 bash wisp.sh start` after stopping the previous trial. Preston's default DFlash2 path can quantize the verifier head to FP8 and trim the drafter vocabulary. Compare stock and Wisp within the same mode; track acceptance and Thai output separately.
+3. The default 16,384 context cap is only for smoke tests. For 50K/90K, set `WISP_CONTEXT=131072` on both and leave room for output and tool schemas. Use `WISP_PORT` for another free port or `WISP_HOME` for an absolute path with enough disk space. If setting a custom home, use the same value for preparation and runtime.
+
+The existing Wisp output editor comes from [notyes/wispThai at 8806ef4](https://github.com/notyes/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/tree/8806ef46ef2ee33e92afbb3440cf04756fb2c1f0) and ports the [Centillex Wisp program](https://github.com/centillex-labs/wisp/blob/26e1aa48fabbd3b409659c8e664ded53326d078d/examples/qwen4_thai_fix.wisp). This is not the published GGUF build. This branch supplies offline/mock validation; a full Spark run and Thai quality remain to be validated.
+
+## Local tests (no GPU)
+
+```bash
+bash -n wisp.sh
+python3 -m unittest discover -s tests -p test_preston_wisp.py -v
+# After installing gguf==0.18.0 in a test venv:
+python3 -m unittest discover -s tests -p test_wisp_head.py -v
+```
