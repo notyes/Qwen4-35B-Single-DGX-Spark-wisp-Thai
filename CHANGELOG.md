@@ -1,17 +1,27 @@
 # Changelog
 
-## Unreleased
+## v1.7.0 (2026-12-07)
 
-- Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine
-  (fork `prestonlogan/hibana` at `88815b3`) and GPTQ-calibrated 3-bit routed
-  experts (`prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana` at `4c786e3`).
-  Measured on a DGX Spark, 2026-12-07: agent turns **168.6 tok/s** median
-  (3 cold boots), prose / code / image **118.6 / 178.3 / 129.6 tok/s** at
-  temperature 0; quality gate v2 34/38 (v1.0.0 32/38), 0 thinking loops;
-  300-item list copy 6/10. Standard (vLLM) mode is unchanged and stays the
-  default. New: `tools/fast-mode.sh`, `tools/stop-fast.sh`,
-  `tools/hibana-fast.env`; `start.sh` and the vLLM path refuse to start while
-  the other mode is running.
+Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine (fork
+`prestonlogan/hibana` at `88815b3`) and GPTQ-calibrated 3-bit routed experts
+(`prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana` at `4c786e3`). Standard
+(vLLM) mode keeps the v1.6.0 settings and stays the default.
+
+- Agent turns: **181.24 tok/s** median (178.05 mean, sd 18.54) after a cold
+  restart, **5.53x** v1.0.0 and 1.75x standard mode. Tool calls 8/8, zero
+  degenerated trajectories.
+- Cold quick prose/code/image medians: **129.23 / 204.39 / 138.03 tok/s**
+  greedy and **126.02 / 189.20 / 130.69 tok/s** sampled.
+- Concurrency: **267.84 tok/s** total at c4, 250.47 at c8 (standard mode stays
+  ahead at c8, 288.38).
+- Context decode: 243.89 / 152.97 / 145.86 tok/s at the 4K / 32K / 100K bench
+  sizes, all needles found.
+- Gate v2 vs v1.0.0: PASS, 0/38 loops, chain 10/10, math 5/5, code 4/4, tools
+  6/6, needle 3/3, list300 **5/10** (v1.0.0 6/10; 6/10 on a second Spark).
+- New: `tools/fast-mode.sh`, `tools/stop-fast.sh`, `tools/hibana-fast.env`;
+  `start.sh` and the vLLM path refuse to start while the other mode runs; fast
+  mode keeps its own Triton cache.
+- Cover, speed and quality charts now show v1.0.0, standard and fast mode.
 
 ## v1.6.0 (2026-12-04)
 

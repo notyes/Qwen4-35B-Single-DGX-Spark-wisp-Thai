@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qwen4-35B-A3B quality on one DGX Spark: v1.6.0 vs v1.0.0</title>
+<title>Qwen4-35B-A3B quality on one DGX Spark: v1.7.0 fast mode, standard mode, v1.0.0</title>
 <style>
   .viz-root {
     color-scheme: light;
@@ -98,25 +98,26 @@
 </head>
 <body>
 <div class="viz-root">
-  <h1>This recipe matches or beats v1.0.0 on every fixed test</h1>
-  <p class="sub">Quality suite, tests passed. Higher is better. v1.0.0 is the minimal recipe that serves the original checkpoint.</p>
+  <h1>Standard mode matches or beats v1.0.0 everywhere; fast mode trails on long list copy</h1>
+  <p class="sub">Quality suite, tests passed. Higher is better. Label under each group: fast mode vs v1.0.0.</p>
   <ul class="legend" aria-label="Legend">
     <li><span class="sw" style="background:var(--old)"></span>v1.0.0 (minimal recipe, original checkpoint)</li>
-    <li><span class="sw" style="background:var(--fast)"></span><b>v1.6.0</b> (this recipe)</li>
+    <li><span class="sw" style="background:var(--mid)"></span>Standard mode (vLLM, v1.6.0 settings)</li>
+    <li><span class="sw" style="background:var(--fast)"></span><b>Fast mode</b> (Hibana, 3-bit experts, v1.7.0)</li>
   </ul>
   <div class="chart" id="chart">
-    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of tests passed, v1.0.0 then v1.6.0. 60-step chain 10 of 10 and 10 of 10. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 6 of 10 and 8 of 10."></svg>
+    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of tests passed: v1.0.0, standard mode, fast mode. 60-step chain 10 of 10 for all. Math 5 of 5 for all. Code 3 of 4, 3 of 4, 4 of 4. Tool calls 5 of 6, 6 of 6, 6 of 6. Long-context needle 3 of 3 for all. 300-item list copy 6 of 10, 8 of 10, 5 of 10."></svg>
   </div>
-  <p class="foot">Graded quality gate v2 (<code>bench/gate_quality.py</code>), 10 sampled runs for the chain and list tests, same Spark, 2026-12-04. Thinking-loop check: 0 loops in 38 runs for both.</p>
+  <p class="foot">Graded quality gate v2 (<code>bench/gate_quality.py</code>), 10 sampled runs for the chain and list tests, same Spark: v1.0.0 and standard 2026-12-04, fast mode 2026-12-07. Thinking-loop check: 0 loops in 38 runs for all three.</p>
   <details>
     <summary>Table view</summary>
     <table id="tbl"></table>
   </details>
 </div>
 <script>
-const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'fast', name: 'v1.6.0 (this recipe)', hero: true } ];
-const GROUPS = [{"name": "60-step|chain", "v": [100, 100], "n": [[10, 10], [10, 10]]}, {"name": "Math", "v": [100, 100], "n": [[5, 5], [5, 5]]}, {"name": "Code", "v": [75, 75], "n": [[3, 4], [3, 4]]}, {"name": "Tool calls", "v": [83.3, 100], "n": [[5, 6], [6, 6]]}, {"name": "Long-context|needle", "v": [100, 100], "n": [[3, 3], [3, 3]]}, {"name": "300-item|list copy", "v": [60, 80], "n": [[6, 10], [8, 10]]}];
-const UNIT = "% passed", YMAX = 115, TICKS = [0, 25, 50, 75, 100], FMT = (v, g, si) => g.n[si][0] + '/' + g.n[si][1], MULT = (g) => g.v[1] > g.v[0] ? 'better' : (g.v[1] < g.v[0] ? 'worse' : 'same');
+const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'mid', name: 'Standard (vLLM)' }, { key: 'fast', name: 'Fast mode (Hibana)', hero: true } ];
+const GROUPS = [{"name": "60-step|chain", "v": [100.0, 100.0, 100.0], "n": [[10, 10], [10, 10], [10, 10]]}, {"name": "Math", "v": [100.0, 100.0, 100.0], "n": [[5, 5], [5, 5], [5, 5]]}, {"name": "Code", "v": [75.0, 75.0, 100.0], "n": [[3, 4], [3, 4], [4, 4]]}, {"name": "Tool calls", "v": [83.3, 100.0, 100.0], "n": [[5, 6], [6, 6], [6, 6]]}, {"name": "Long-context|needle", "v": [100.0, 100.0, 100.0], "n": [[3, 3], [3, 3], [3, 3]]}, {"name": "300-item|list copy", "v": [60.0, 80.0, 50.0], "n": [[6, 10], [8, 10], [5, 10]]}];
+const UNIT = "% passed", YMAX = 115, TICKS = [0, 25, 50, 75, 100], FMT = (v, g, si) => g.n[si][0] + '/' + g.n[si][1], MULT = (g) => { const a = g.v[0], b = g.v[g.v.length - 1]; return b > a ? 'better' : (b < a ? 'worse' : 'same'); };
 if (location.hash === '#dark' || location.hash === '#light') { document.documentElement.dataset.theme = location.hash.slice(1); document.documentElement.classList.add('shot'); }
 const W = 1100, H = 470, M = { t: 34, r: 8, b: 74, l: 46 };
 const PW = W - M.l - M.r, PH = H - M.t - M.b;

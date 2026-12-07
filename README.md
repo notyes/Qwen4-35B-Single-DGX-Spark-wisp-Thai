@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.6.0: 103 tok/s on agent turns, 3.15x faster than v1.0.0 with the same quality (v1.0.0 32.8 tok/s, this recipe 103.3 tok/s). 92 tok/s on prose and 109 tok/s on code at temperature 0, 288 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B on one NVIDIA DGX Spark, v1.7.0: 181 tok/s on agent turns in the new fast mode, 5.53x faster than v1.0.0 (v1.0.0 32.8 tok/s, standard mode 103.3 tok/s, fast mode 181.2 tok/s). Fast mode: 129 tok/s on prose and 204 tok/s on code at temperature 0, 268 tok/s total across 4 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -17,54 +17,64 @@ Serve [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A
 DGX Spark (GB10, Grace Blackwell, 128 GB unified memory)** with vLLM, exposed as
 an OpenAI-compatible API.
 
-Verified working: chat with thinking on/off, tool calls with round trip, SSE
+Two modes: **standard** (vLLM, the default) and opt-in **[fast mode](#fast-mode-hibana-opt-in)** (Hibana engine, 3-bit experts, up to 5.5x v1.0.0).
+
+Verified working in both: chat with thinking on/off, tool calls with round trip, SSE
 streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for the current release (v1.6.0), one request at a time unless noted. v1.0.0 is the minimal recipe
-that serves the original checkpoint with no speedups.
+Output tokens per second, one request at a time unless noted. Standard mode
+keeps the v1.6.0 settings; fast mode is new in v1.7.0. v1.0.0 is the minimal
+recipe that serves the original checkpoint with no speedups. Speedups are
+fast mode vs v1.0.0.
 
-| Workload | Settings | This recipe | v1.0.0 | Speedup |
-|---|---|---:|---:|---:|
-| Agent turns | Sampled, thinking on, tool calls | **103.3** | 32.8 | 3.15× |
-| Prose | Temperature 0 | **91.6** | 33.5 | 2.73× |
-| Code | Temperature 0 | **109.1** | 33.3 | 3.28× |
-| Prose about an image | Temperature 0 | **101.8** | 33.2 | 3.07× |
-| Prose | Sampled, temperature 1.0 | **84.7** | 32.7 | 2.59× |
-| Code | Sampled, temperature 1.0 | **100.3** | 32.6 | 3.08× |
-| Prose about an image | Sampled, temperature 1.0 | **98.8** | 32.0 | 3.09× |
-| 4 requests at once | Sampled, total of all 4 | **212.5** | 110.9 | 1.92× |
-| 8 requests at once | Sampled, total of all 8 | **288.4** | 172.2 | 1.67× |
-| 4K-token prompt | Sampled | **140.1** | not measured | |
-| 32K-token prompt | Sampled | **115.3** | not measured | |
-| 100K-token prompt | Sampled | **101.2** | not measured | |
+| Workload | Settings | Fast mode | Standard | v1.0.0 | Speedup |
+|---|---|---:|---:|---:|---:|
+| Agent turns | Sampled, thinking on, tool calls | **181.2** | 103.3 | 32.8 | 5.53× |
+| Prose | Temperature 0 | **129.2** | 91.6 | 33.5 | 3.86× |
+| Code | Temperature 0 | **204.4** | 109.1 | 33.3 | 6.14× |
+| Prose about an image | Temperature 0 | **138.0** | 101.8 | 33.2 | 4.16× |
+| Prose | Sampled, temperature 1.0 | **126.0** | 84.7 | 32.7 | 3.85× |
+| Code | Sampled, temperature 1.0 | **189.2** | 100.3 | 32.6 | 5.80× |
+| Prose about an image | Sampled, temperature 1.0 | **130.7** | 98.8 | 32.0 | 4.08× |
+| 4 requests at once | Sampled, total of all 4 | **267.8** | 212.5 | 110.9 | 2.42× |
+| 8 requests at once | Sampled, total of all 8 | 250.5 | **288.4** | 172.2 | 1.45× |
+| 4K-token prompt | Sampled | **243.9** | 140.1 | not measured | |
+| 32K-token prompt | Sampled | **153.0** | 115.3 | not measured | |
+| 100K-token prompt | Sampled | **145.9** | 101.2 | not measured | |
+
+Standard mode is still faster at 8 requests at once.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
-  <img alt="Bar chart of output tokens per second on one DGX Spark, v1.0.0 then this recipe (v1.6.0). Agent turns, sampled with tools, 32.8 and 103.3. English prose 33.5 and 91.6. Code 33.3 and 109.1. Prose about an image 33.2 and 101.8. 4 requests at once, total, 110.9 and 212.5. 8 requests at once, total, 172.2 and 288.4." src="media/speed-chart-light.png">
+  <img alt="Bar chart of output tokens per second on one DGX Spark: v1.0.0, standard mode, fast mode. Agent turns 32.8, 103.3, 181.2. English prose 33.5, 91.6, 129.2. Code 33.3, 109.1, 204.4. Prose about an image 33.2, 101.8, 138.0. 4 requests at once, total, 110.9, 212.5, 267.8. 8 requests at once, total, 172.2, 288.4, 250.5." src="media/speed-chart-light.png">
 </picture>
 
 ## Quality
 
-Quality must never drop below v1.0.0, which serves the original checkpoint
-unchanged. This recipe matches or beats it on every fixed test.
+Standard mode must never drop below v1.0.0, which serves the original
+checkpoint unchanged, and it matches or beats it on every fixed test. Fast mode
+matches or beats v1.0.0 on five of the six tests and trails on exact copying of
+a 300-item list, a cost of its 3-bit experts.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
-  <img alt="Bar chart of quality tests passed, v1.0.0 then this recipe (v1.6.0). 60-step chain 10 of 10 and 10 of 10. Math 5 of 5 and 5 of 5. Code 3 of 4 and 3 of 4. Tool calls 5 of 6 and 6 of 6. Long-context needle 3 of 3 and 3 of 3. 300-item list copy 6 of 10 and 8 of 10." src="media/quality-chart-light.png">
+  <img alt="Bar chart of quality tests passed: v1.0.0, standard mode, fast mode. 60-step chain 10 of 10 for all. Math 5 of 5 for all. Code 3 of 4, 3 of 4, 4 of 4. Tool calls 5 of 6, 6 of 6, 6 of 6. Long-context needle 3 of 3 for all. 300-item list copy 6 of 10, 8 of 10, 5 of 10." src="media/quality-chart-light.png">
 </picture>
 
 <details><summary><b>How these were measured</b></summary>
 
-Frozen, hash-checked bench in `bench/` (`FREEZE.sha256`), same Spark,
-2026-12-04, after a cold restart. Prose, code and image: `bench_quick.py`,
+Frozen, hash-checked bench in `bench/` (`FREEZE.sha256`), same Spark, after a
+cold restart: v1.0.0 and standard mode 2026-12-04, fast mode 2026-12-07. Prose, code and image: `bench_quick.py`,
 first turn, median of runs. Agent turns: `bench_realistic.py`, multi-turn with
 tool calls (8 of 8 valid). Concurrency and long prompts: `bench_matrix.py`,
 reporting the API's actual prompt length; every long-context needle was
 found. Quality: graded gate v2 (`gate_quality.py`), 10 sampled runs for the
 chain and list tests, compared against a fresh v1.0.0 run; 0 thinking loops in
-38 runs for both. Chart sources: `media/*.html`.
+38 runs for all three. Fast-mode long-prompt rows are labeled by the
+bench's target size: Hibana reports about twice as many prompt tokens as
+vLLM for the same text. Chart sources: `media/*.html`.
 </details>
 
 ## Quickstart
@@ -87,9 +97,9 @@ snapshot.
 ## Fast mode (Hibana, opt-in)
 
 `MODE=fast` serves the same model with the [Hibana](https://github.com/sharar-project/hibana)
-engine instead of vLLM, with the routed experts at 3 bits. It is roughly
-1.6x faster on agent turns, at the cost of a different engine and a small
-quality tradeoff on long exact copying.
+engine instead of vLLM, with the routed experts at 3 bits. It is about
+1.75x faster than standard mode on agent turns (181 vs 103 tok/s), at the cost
+of a different engine and weaker exact copying of long lists.
 
 ```bash
 echo MODE=fast >> .env
@@ -114,30 +124,21 @@ What it installs, all pinned:
 The API is the same: OpenAI-compatible on `PORT`, model name `SERVED_MODEL_NAME`.
 Standard mode and fast mode refuse to start while the other is running.
 
-| | Standard (v1.6.0, vLLM) | Fast (Hibana) |
-|---|---:|---:|
-| Agent turns, sampled with tools | 103.3 | **168.6** |
-| Prose, temperature 0 | 91.6 | **118.6** |
-| Code, temperature 0 | 109.1 | **178.3** |
-| Prose about an image, temperature 0 | 101.8 | **129.6** |
-| Quality gate v2 (v1.0.0: 32/38) | 35/38 | 34/38 |
-| 60-step chain | 10/10 | 10/10 |
-| 300-item list copy | 8/10 | **6/10** |
-| Thinking loops | 0 | 0 |
+Speed and quality for both modes are in [Speed](#speed) and [Quality](#quality).
+Tradeoffs to know:
 
-Fast mode passes the same rule as every release: it is not below v1.0.0 on
-the frozen gate. Its weak spot is copying very long lists exactly (6 of 10,
-the same as v1.0.0, down from 8 of 10 in standard mode), which comes from the
-3-bit experts. Prefill runs at about 5,300 tokens/s (a 128K prompt takes about
-24 s).
+- **Long exact copying is weaker.** On the 300-item list copy, fast mode scored
+  5 of 10 on the reference Spark and 6 of 10 on a second Spark, against 6 of 10
+  for v1.0.0 and 8 of 10 for standard mode. Use standard mode if your workload
+  copies long lists or tables verbatim.
+- **8 requests at once is slower** than standard mode (250 vs 288 tok/s total).
+- **Different engine.** Hibana is not vLLM: the API is the same, but flags,
+  logs and edge cases differ. Hibana reports about twice as many prompt tokens
+  in `usage` as vLLM for the same text.
 
-These numbers were measured with the same frozen `bench/` on a DGX Spark
-lent by the Hibana team, 2026-12-07 (agent turns: median of 3 cold boots).
-A fresh install on a second DGX Spark (2026-12-07, clean clone, `MODE=fast`)
-passed all 9 `tools/check.py` checks and measured agent turns 174.2 tok/s
-(8/8 tool calls, 0 degenerated), prose / code / image 128.9 / 203.5 / 137.5
-tok/s at temperature 0; the table keeps the lower first-Spark numbers. Thanks to the Hibana team at sharar-project
-for the engine and the hardware.
+Fast mode passed all 9 `tools/check.py` checks from a fresh clone on two Sparks.
+Thanks to the Hibana team at sharar-project for the engine and for lending the
+Spark the mode was first built and measured on.
 
 ## Settings
 
