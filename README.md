@@ -133,7 +133,10 @@ the same as v1.0.0, down from 8 of 10 in standard mode), which comes from the
 
 These numbers were measured with the same frozen `bench/` on a DGX Spark
 lent by the Hibana team, 2026-12-07 (agent turns: median of 3 cold boots).
-A run on a second Spark is pending. Thanks to the Hibana team at sharar-project
+A fresh install on a second DGX Spark (2026-12-07, clean clone, `MODE=fast`)
+passed all 9 `tools/check.py` checks and measured agent turns 174.2 tok/s
+(8/8 tool calls, 0 degenerated), prose / code / image 128.9 / 203.5 / 137.5
+tok/s at temperature 0; the table keeps the lower first-Spark numbers. Thanks to the Hibana team at sharar-project
 for the engine and the hardware.
 
 ## Settings
