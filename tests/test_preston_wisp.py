@@ -19,11 +19,11 @@ class LauncherTests(unittest.TestCase):
         self.checkout.mkdir()
         self.launcher = self.checkout / "wisp.sh"
         self.launcher.write_text((ROOT / "wisp.sh").read_text())
-        (self.checkout / "tools").mkdir()
+        (self.checkout / "wisp/runtime").mkdir(parents=True)
         for name in ("serve.sh", "wisp-health-log.py"):
-            shutil.copyfile(ROOT / "tools" / name, self.checkout / "tools" / name)
-        self.start = self.checkout / "start.sh"
-        self.start.write_text((ROOT / "start.sh").read_text())
+            shutil.copyfile(ROOT / "wisp/runtime" / name, self.checkout / "wisp/runtime" / name)
+        self.start = self.checkout / "run.sh"
+        self.start.write_text((ROOT / "run.sh").read_text())
         self.bin = self.home / "bin"
         self.bin.mkdir()
         self.log = self.home / "calls"
@@ -127,6 +127,15 @@ fi""")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("127.0.0.1:19993", self.log.read_text())
 
+    def test_new_local_env_takes_priority_over_legacy_without_changing_it(self):
+        legacy = self.checkout / ".env.wisp"
+        legacy.write_text("WISP_HOST=0.0.0.0\nWISP_PORT=19993\n")
+        (self.checkout / "wisp/local.env").write_text("WISP_HOST=127.0.0.1\nWISP_PORT=19994\n")
+        r = self.run_wisp("config")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("127.0.0.1:19994", self.log.read_text())
+        self.assertIn("WISP_PORT=19993", legacy.read_text())
+
     def test_normal_env_ignored(self):
         (self.checkout / ".env").write_text("WISP_HOST=0.0.0.0\nWISP_PORT=9000\n")
         r = self.run_wisp("config")
@@ -167,14 +176,14 @@ printf '%s\\n' "$HEALTH" "$OTHER" "$(date +%z)"
 printf '%s\\n' "$HEALTH" "$FAILURE" >&2
 exit 42""")
         if missing_filter:
-            (self.checkout / "tools" / "wisp-health-log.py").unlink()
+            (self.checkout / "wisp/runtime" / "wisp-health-log.py").unlink()
         env = {**self.env, "TZ": "ICT-7", "HEALTH": health, "FAILURE": failure, "OTHER": other,
                "SPECULATIVE_CONFIG": "off", "MODEL_PATH": str(self.home), "TARGET_QUANTIZATION_CONFIG": "off"}
         env.pop("WISP_LOG_HEALTH", None)
         if filter_setting is not None:
             env["WISP_LOG_HEALTH"] = filter_setting
         (self.home / "config.json").write_text("{}")
-        result = subprocess.run(["bash", str(self.checkout / "tools" / "serve.sh")],
+        result = subprocess.run(["bash", str(self.checkout / "wisp/runtime" / "serve.sh")],
                                 env=env, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 42)
         self.assertNotIn("--disable-access-log-for-endpoints", self.log.read_text())
@@ -207,7 +216,7 @@ read -r done
         (self.home / "config.json").write_text("{}")
         env = {**self.env, "MODEL_PATH": str(self.home), "WISP_LOG_HEALTH": "0",
                "SPECULATIVE_CONFIG": "off", "TARGET_QUANTIZATION_CONFIG": "off"}
-        command = ["bash", str(self.checkout / "tools" / "serve.sh")]
+        command = ["bash", str(self.checkout / "wisp/runtime" / "serve.sh")]
         with subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, bufsize=0) as server:
             try:

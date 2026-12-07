@@ -69,8 +69,6 @@ chain and list tests, compared against a fresh v1.0.0 run; 0 thinking loops in
 
 ## Quickstart
 
-On the `wispThai` branch, `./start.sh` starts the separate Wisp + DFlash2 service at 131,072 context after `bash wisp.sh prepare`. It only downloads the draft if missing; see [the Wisp guide](WISP-THAI.md). For the unchanged upstream quickstart below, use `main`.
-
 ```bash
 cp .env.example .env   # optional; defaults work without edits
 ./start.sh             # fetch the drafter if needed, then start Compose
@@ -242,7 +240,3 @@ Star or watch this repo for updates. My earlier recipe for the same hardware:
 ---
 
 Keywords: Qwen4, Qwen4-35B, Qwen4-35B-A3B, Qwen 4, DGX Spark, NVIDIA DGX Spark, single DGX Spark, GB10, Grace Blackwell, local LLM, MoE, multimodal, NVFP4, Docker, OpenAI-compatible API, inference recipe.
-
-## Optional Wisp Thai trial
-
-See [WISP-THAI.md](WISP-THAI.md) for an independent, opt-in Thai-head test on this vLLM recipe. It uses a separate checkpoint, cache, port and container; the standard Quickstart is unchanged.

@@ -12,16 +12,20 @@ model_rev=7d83fac3c8f038eebf69d6373e332853fb5001a7
 draft_rev=cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
 file_host=127.0.0.1
 file_port=18892
-if [[ -f .env.wisp ]]; then
+config_file=wisp/local.env
+if [[ ! -f "$config_file" ]]; then
+  config_file=.env.wisp
+fi
+if [[ -f "$config_file" ]]; then
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     case "$line" in
       ''|\#*) ;;
       WISP_HOST=*) file_host="${line#*=}" ;;
       WISP_PORT=*) file_port="${line#*=}" ;;
-      *) die '.env.wisp supports only unquoted WISP_HOST and WISP_PORT settings.' ;;
+      *) die "$config_file supports only unquoted WISP_HOST and WISP_PORT settings." ;;
     esac
-  done < .env.wisp
+  done < "$config_file"
 fi
 export WISP_PORT="${WISP_PORT:-$file_port}" WISP_HOST="${WISP_HOST:-$file_host}"
 export WISP_CONTEXT="${WISP_CONTEXT:-16384}"
@@ -100,7 +104,7 @@ case "$action" in
     ;;
   draft) download_draft ;;
   fast-start)
-    [[ "${WISP_DFLASH:-0}" == 1 ]] || die 'Use ./start.sh for the DFlash2 preset.'
+    [[ "${WISP_DFLASH:-0}" == 1 ]] || die 'Use ./run.sh for the DFlash2 preset.'
     require_target
     check_running
     if ! draft_ready; then
@@ -138,7 +142,7 @@ case "$action" in
     case "${2:-}" in
       --raw) "${compose[@]}" logs --tail=100 -f vllm ;;
       '')
-        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | python3 -u tools/wisp-health-log.py
+        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | python3 -u wisp/runtime/wisp-health-log.py
         ;;
       *) die 'Usage: bash wisp.sh logs [--raw]' ;;
     esac

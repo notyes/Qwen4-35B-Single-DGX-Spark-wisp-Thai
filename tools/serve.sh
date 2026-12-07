@@ -98,12 +98,4 @@ if [ -n "$EXTRA_VLLM_ARGS" ]; then
 fi
 
 echo "serve.sh: exec vllm serve ${args[*]}"
-if [ "${WISP_LOG_HEALTH:-1}" = "0" ]; then
-  filter="$(dirname -- "${BASH_SOURCE[0]}")/wisp-health-log.py"
-  if [ -r "$filter" ] && command -v python3 >/dev/null; then
-    exec > >(python3 -u "$filter") 2> >(python3 -u "$filter" >&2)
-  else
-    echo 'serve.sh: health log filter unavailable; leaving logs unfiltered' >&2
-  fi
-fi
 exec vllm serve "${args[@]}"
