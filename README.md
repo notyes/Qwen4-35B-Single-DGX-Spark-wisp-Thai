@@ -193,11 +193,11 @@ The default KV cache holds 1,893,582 tokens, about 7.2 full 262K contexts.
 that contain spaces.
 
 **Repeatability at temperature 0.** Standard mode does not repeat bit-exact at
-`temperature: 0`. With the drafter on, two runs of the same 8 fixed prompts
-differed on 7 to 8 of them, with `VLLM_MARLIN_USE_ATOMIC_ADD` at 1 (default)
-or 0. Because of that, a temperature-0 comparison of drafter on vs off can't
-show whether the drafter changes output: its 8/8 differences are no larger
-than the run-to-run differences.
+`temperature: 0`, with or without the drafter. Two runs of the same 8 fixed
+prompts differed on 7 to 8 of them in every setup tested: drafter on or off,
+and `VLLM_MARLIN_USE_ATOMIC_ADD` at 1 (default) or 0, even on the same server
+with no restart. The drafter is not the cause, so a temperature-0 comparison
+of drafter on vs off can't show whether the drafter changes output.
 
 ## Exact versions and pins
 
