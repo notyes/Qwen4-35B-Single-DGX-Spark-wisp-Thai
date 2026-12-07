@@ -138,7 +138,7 @@ case "$action" in
     case "${2:-}" in
       --raw) "${compose[@]}" logs --tail=100 -f vllm ;;
       '')
-        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | awk -f tools/wisp-health-log.awk
+        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | python3 -u tools/wisp-health-log.py
         ;;
       *) die 'Usage: bash wisp.sh logs [--raw]' ;;
     esac

@@ -1,5 +1,6 @@
 import json
 import os
+import select
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,7 +20,7 @@ class LauncherTests(unittest.TestCase):
         self.launcher = self.checkout / "wisp.sh"
         self.launcher.write_text((ROOT / "wisp.sh").read_text())
         (self.checkout / "tools").mkdir()
-        for name in ("serve.sh", "wisp-health-log.awk"):
+        for name in ("serve.sh", "wisp-health-log.py"):
             shutil.copyfile(ROOT / "tools" / name, self.checkout / "tools" / name)
         self.start = self.checkout / "start.sh"
         self.start.write_text((ROOT / "start.sh").read_text())
@@ -166,7 +167,7 @@ printf '%s\\n' "$HEALTH" "$OTHER" "$(date +%z)"
 printf '%s\\n' "$HEALTH" "$FAILURE" >&2
 exit 42""")
         if missing_filter:
-            (self.checkout / "tools" / "wisp-health-log.awk").unlink()
+            (self.checkout / "tools" / "wisp-health-log.py").unlink()
         env = {**self.env, "TZ": "ICT-7", "HEALTH": health, "FAILURE": failure, "OTHER": other,
                "SPECULATIVE_CONFIG": "off", "MODEL_PATH": str(self.home), "TARGET_QUANTIZATION_CONFIG": "off"}
         env.pop("WISP_LOG_HEALTH", None)
@@ -197,6 +198,29 @@ exit 42""")
         result, health = self.run_serve_fixture(filter_setting="0", missing_filter=True)
         self.assertIn("filter unavailable", result.stderr)
         self.assertIn(health, result.stdout)
+
+    def test_container_logs_arrive_while_server_is_still_running(self):
+        self.stub("vllm", """echo 'engine ready'
+echo 'stderr ready' >&2
+read -r done
+""")
+        (self.home / "config.json").write_text("{}")
+        env = {**self.env, "MODEL_PATH": str(self.home), "WISP_LOG_HEALTH": "0",
+               "SPECULATIVE_CONFIG": "off", "TARGET_QUANTIZATION_CONFIG": "off"}
+        command = ["bash", str(self.checkout / "tools" / "serve.sh")]
+        with subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, bufsize=0) as server:
+            try:
+                self.assertIn(b"serve.sh: exec", server.stdout.readline())
+                for stream, expected in ((server.stdout, b"engine ready"), (server.stderr, b"stderr ready")):
+                    self.assertTrue(select.select([stream], [], [], 3)[0],
+                                    f"{expected!r} was buffered while the server was live")
+                    self.assertEqual(stream.readline().strip(), expected)
+                self.assertIsNone(server.poll())
+            finally:
+                server.stdin.write(b"stop\n")
+                server.stdin.close()
+                server.wait(timeout=10)
 
     def test_log_viewer_preserves_compose_error(self):
         self.log_input.write_text("compose diagnostic\n")
