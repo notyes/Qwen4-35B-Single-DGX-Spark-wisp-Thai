@@ -71,6 +71,10 @@ export HF_HOME="${HF_CACHE/#\~/$HOME}"
 export HIBANA_CONFIG_FILE="$RECIPE_DIR/tools/hibana-fast.env"
 export HIBANA_W3_CHECKPOINT="$W3_DIR"
 export HIBANA_MODEL_ALIAS="${SERVED_MODEL_NAME:-Qwen4-35B-A3B}"
+# Own compile cache: a ~/.triton left root-owned by an earlier container run
+# would otherwise stop the first kernel build.
+export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-$STATE_DIR/triton}"
+mkdir -p "$TRITON_CACHE_DIR"
 [ -f "$LOG" ] && mv -f "$LOG" "$LOG.1"
 cd "$HIBANA_DIR"
 nohup uv run hibana serve qwen4 --host "$HOST" --port "$PORT" >"$LOG" 2>&1 &
