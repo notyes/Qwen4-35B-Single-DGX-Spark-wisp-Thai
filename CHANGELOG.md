@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.7.0 (2026-12-07)
+
+Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine (fork
+`prestonlogan/hibana` at `88815b3`) and GPTQ-calibrated 3-bit routed experts
+(`prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana` at `4c786e3`). Standard
+(vLLM) mode keeps the v1.6.0 settings and stays the default.
+
+- Agent turns: **149.23 tok/s** median (151.89 mean, sd 20.77) after a cold
+  restart, **4.56x** v1.0.0 and 1.44x standard mode. Tool calls 8/8.
+- Cold quick prose/code/image medians: **128.95 / 203.89 / 137.70 tok/s**
+  greedy and **112.34 / 143.86 / 130.19 tok/s** sampled.
+- Concurrency: **234.38 tok/s** total at c4, 232.39 at c8 (standard mode stays
+  ahead at c8, 288.38).
+- Context decode: 249.66 / 132.54 / 109.05 tok/s at the 4K / 32K / 100K bench
+  sizes, all needles found.
+- Gate v2 vs v1.0.0: PASS, 0/38 loops, chain 9/10 (one truncated, within
+  noise), math 5/5, code 4/4, tools 6/6, needle 3/3, list300 10/10 (score
+  0.541 vs v1.0.0 0.531). With 30 more list runs: **31/40**, mean score 0.566,
+  3 of the 40 looped.
+- Sampled drafts verify exactly (`HIBANA_ACCEPT_SOFT=0`). Hibana's `fast`
+  profile default (soft acceptance, s=0.5) reached 181.24 tok/s on agent turns
+  but scored 21/40 on list300, below v1.0.0, so it is off.
+- New: `tools/fast-mode.sh`, `tools/stop-fast.sh`, `tools/hibana-fast.env`;
+  `start.sh` and the vLLM path refuse to start while the other mode runs; fast
+  mode keeps its own Triton cache.
+- Cover, speed and quality charts now show v1.0.0, standard and fast mode.
+
 ## v1.6.0 (2026-12-04)
 
 Stack five keeps on top of `v1.5.0` (`T47`) to reach **103.3 tok/s** on
