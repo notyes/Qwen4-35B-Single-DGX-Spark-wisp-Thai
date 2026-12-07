@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `start.sh` no longer lets empty `.env` keys override shell variables
+  (`SPECULATIVE_CONFIG=off ./start.sh` now boots without DFlash2).
+- `tools/serve.sh` splits `EXTRA_VLLM_ARGS` with Python `shlex.split`, so
+  quoted JSON flags with spaces pass through intact.
+- `.env.example` lists `VLLM_MARLIN_USE_ATOMIC_ADD`, `SPECULATIVE_CONFIG` and
+  `EXTRA_VLLM_ARGS`.
+- README documents temperature-0 repeatability: 7 to 8 of 8 fixed prompts
+  differ run to run with the drafter on, with atomic add at 1 or 0.
+- Verified on one GB10: all boots healthy, check.py 9/9 with atomic add 1 and 0.
+
 ## v1.7.0 (2026-12-07)
 
 Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine (fork
