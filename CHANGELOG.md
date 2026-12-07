@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.7.0 (unreleased)
+## v1.8.0 (unreleased)
 
 Stack three keeps on top of `v1.6.0` (`T65b`):
 1. Quantize both the full 248,320-row verifier LM head (`T68`) and the

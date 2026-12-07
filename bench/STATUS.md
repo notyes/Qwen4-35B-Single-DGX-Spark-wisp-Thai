@@ -2,12 +2,12 @@
 
 Updated: 2026-12-05 1:37 AM ET
 Status: **PAUSED** (user switched active optimization goal to the official FP8 checkpoint in the notebook; `T70b` at commit `76e9a5c` on `release/v1.1` is the last NVFP4 keep)
-Active branch: `release/v1.1` (`v1.7.0`, unreleased)
+Active branch: `release/v1.1` (`v1.8.0`, unreleased)
 Shipped on `main`: `v1.6.0` (PR #10, commit `2020f8c`)
 
 ## Current Best Recipe
 
-- **Version and keep:** `T70b` (commit `76e9a5c`), last NVFP4 keep (`v1.7.0`, unreleased) on `release/v1.1`: `v1.6.0` (`T65b`) plus **Marlin NVFP4 248K verifier LM head** (`T68`), **Marlin NVFP4 98,304-row draft head** (`T69a`), **`--kv-cache-dtype fp8`** (`T69b`/`T69c`), and **`--attention-config.indexer_kv_dtype fp8`** (`T70b`).
+- **Version and keep:** `T70b` (commit `76e9a5c`), last NVFP4 keep (`v1.8.0`, unreleased) on `release/v1.1`: `v1.6.0` (`T65b`) plus **Marlin NVFP4 248K verifier LM head** (`T68`), **Marlin NVFP4 98,304-row draft head** (`T69a`), **`--kv-cache-dtype fp8`** (`T69b`/`T69c`), and **`--attention-config.indexer_kv_dtype fp8`** (`T70b`).
 - **Realistic single-stream decode:** `107.07` median (`109.25` mean) first screen and **106.49 tok/s** median (**108.84** mean, sd 7.19, all 8/8 over 100 tok/s) cold replay versus `103.31` median / `101.97` mean on `v1.6.0` (**+3.1%** median / **+6.7%** mean) and `32.76 tok/s` on `v1.0.0` (**3.25x**). `8/8` realistic tools; zero degenerations.
 - **Quick bench, cold replay:** prose, code and image **95.40 / 120.38 / 105.95 tok/s** greedy; **87.84 / 105.12 / 109.93 tok/s** sampled.
 - **Long-context decode, cold replay:** **157.33 / 110.28 / 107.37 tok/s** at actual uncached lengths 4,008, 32,004 and 99,949 tokens (prefill 4,766 / 5,157 / 5,114 tok/s); all needles found. Aggregate c4/c8: **218.96 / 293.21 tok/s**. KV pool: **2,071,367 tokens** (7.90x at 262K).

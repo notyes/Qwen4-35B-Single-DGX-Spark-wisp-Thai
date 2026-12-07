@@ -22,7 +22,7 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for the current release candidate (v1.7.0,
+Output tokens per second for the current release candidate (v1.8.0,
 unreleased), one request at a time unless noted. v1.0.0 is the minimal recipe
 that serves the original checkpoint with no speedups.
 
