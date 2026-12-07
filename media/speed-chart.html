@@ -98,7 +98,7 @@
 </head>
 <body>
 <div class="viz-root">
-  <h1>Fast mode is 5.53× faster than v1.0.0 on real agent turns</h1>
+  <h1>Fast mode is 4.56× faster than v1.0.0 on real agent turns</h1>
   <p class="sub">Output tokens per second, Qwen4-35B-A3B on one DGX Spark. Higher is better. Label under each group: fast mode vs v1.0.0.</p>
   <ul class="legend" aria-label="Legend">
     <li><span class="sw" style="background:var(--old)"></span>v1.0.0 (minimal recipe, original checkpoint)</li>
@@ -106,7 +106,7 @@
     <li><span class="sw" style="background:var(--fast)"></span><b>Fast mode</b> (Hibana, 3-bit experts, v1.7.0)</li>
   </ul>
   <div class="chart" id="chart">
-    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of output tokens per second: v1.0.0, standard mode, fast mode. Agent turns 32.8, 103, 181. English prose 33.5, 91.6, 129. Code 33.3, 109, 204. Prose about an image 33.2, 102, 138. 4 requests at once, total, 111, 213, 268. 8 requests at once, total, 172, 288, 250."></svg>
+    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of output tokens per second: v1.0.0, standard mode, fast mode. Agent turns 32.8, 103, 149. English prose 33.5, 91.6, 129. Code 33.3, 109, 204. Prose about an image 33.2, 102, 138. 4 requests at once, total, 111, 213, 234. 8 requests at once, total, 172, 288, 232."></svg>
   </div>
   <p class="foot">One request at a time unless noted. Prose, code and image: temperature 0, first turn, cold start. Agent turns: sampled, thinking on, multi-turn with tool calls. Concurrent groups: sampled, total across requests. Frozen, hash-checked bench (<code>bench/FREEZE.sha256</code>), same Spark: v1.0.0 and standard 2026-12-04, fast mode 2026-12-07.</p>
   <details>
@@ -116,7 +116,7 @@
 </div>
 <script>
 const SERIES = [ { key: 'old', name: 'v1.0.0' }, { key: 'mid', name: 'Standard (vLLM)' }, { key: 'fast', name: 'Fast mode (Hibana)', hero: true } ];
-const GROUPS = [{"name": "Agent turns|(sampled, tools)", "v": [32.76, 103.31, 181.24]}, {"name": "English prose", "v": [33.45, 91.55, 129.23]}, {"name": "Code", "v": [33.27, 109.07, 204.39]}, {"name": "Prose about|an image", "v": [33.22, 101.77, 138.03]}, {"name": "4 requests at|once, total", "v": [110.86, 212.51, 267.84]}, {"name": "8 requests at|once, total", "v": [172.2, 288.38, 250.47]}];
+const GROUPS = [{"name": "Agent turns|(sampled, tools)", "v": [32.76, 103.31, 149.23]}, {"name": "English prose", "v": [33.45, 91.55, 128.95]}, {"name": "Code", "v": [33.27, 109.07, 203.89]}, {"name": "Prose about|an image", "v": [33.22, 101.77, 137.7]}, {"name": "4 requests at|once, total", "v": [110.86, 212.51, 234.38]}, {"name": "8 requests at|once, total", "v": [172.2, 288.38, 232.39]}];
 const UNIT = "tok/s", YMAX = 330, TICKS = [0, 50, 100, 150, 200, 250, 300], FMT = (v) => v >= 100 ? v.toFixed(0) : (v + 1e-9).toFixed(1), MULT = (g) => (g.v[g.v.length - 1] / g.v[0]).toFixed(2) + '×';
 if (location.hash === '#dark' || location.hash === '#light') { document.documentElement.dataset.theme = location.hash.slice(1); document.documentElement.classList.add('shot'); }
 const W = 1100, H = 470, M = { t: 34, r: 8, b: 74, l: 46 };
