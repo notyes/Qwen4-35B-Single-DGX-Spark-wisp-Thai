@@ -118,6 +118,28 @@ fi""")
         self.assertEqual(self.run_wisp("stop").returncode, 0)
         self.assertIn("-p qwen4-wisp -f compose.wisp.yaml stop vllm", self.log.read_text())
 
+    def test_stop_entrypoint_only_targets_wisp_from_another_directory(self):
+        launcher = self.checkout / ".stop.sh"
+        shutil.copy2(ROOT / ".stop.sh", launcher)
+        result = subprocess.run([str(launcher)], cwd=self.home, env=self.env,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.log.read_text().splitlines()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0].split("|")[0],
+                         "compose --env-file /dev/null -p qwen4-wisp -f compose.wisp.yaml stop vllm")
+
+    def test_stop_entrypoint_help_and_invalid_args_do_not_touch_docker(self):
+        launcher = self.checkout / ".stop.sh"
+        shutil.copy2(ROOT / ".stop.sh", launcher)
+        for argument, expected in (("--help", 0), ("unexpected", 2)):
+            with self.subTest(argument=argument):
+                result = subprocess.run([str(launcher), argument], env=self.env,
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                self.assertIn("./.stop.sh", result.stdout + result.stderr)
+                self.assertFalse(self.log.exists())
+
     def test_lan_file_and_override(self):
         (self.checkout / ".env.wisp").write_bytes(b"# LAN\r\nWISP_HOST=0.0.0.0\r\nWISP_PORT=19992")
         r = self.run_wisp("config")

@@ -6,7 +6,7 @@ case "${1:-}" in
   '') ;;
   -h|--help)
     printf '%s\n' 'Usage: ./run.sh (Wisp Thai + DFlash2; context 131072 by default)' \
-      'First setup: bash wisp.sh prepare' 'Logs: bash wisp.sh logs | Stop: bash wisp.sh stop'
+      'First setup: bash wisp.sh prepare' 'Logs: bash wisp.sh logs | Stop: ./.stop.sh'
     exit 0
     ;;
   *) printf '%s\n' 'Usage: ./run.sh (no arguments)' >&2; exit 1 ;;

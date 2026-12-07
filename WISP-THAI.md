@@ -18,7 +18,7 @@ python3 tools/check.py --url http://127.0.0.1:18892 --model Qwen4-35B-A3B-WispTh
 
 ```bash
 bash wisp.sh logs
-bash wisp.sh stop
+./.stop.sh
 ```
 
 `start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project. New Wisp container logs use Thailand time (ICT, UTC+7) without changing the host clock. The Wisp launcher drops successful Rust frontend `GET /health` (HTTP 200) lines before Docker stores them, without passing a vLLM CLI flag. Health checks, failed probes, other requests and throughput logs are unchanged. Previously stored log lines are not rewritten.
