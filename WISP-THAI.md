@@ -1,6 +1,6 @@
 # Wisp Thai for Preston vLLM (experimental)
 
-This opt-in trial reads only an optional `.env.wisp`, not the normal Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). The regular `./start.sh` and Compose setup are unchanged. Do not run two model servers simultaneously on one Spark.
+This opt-in trial reads only an optional `.env.wisp`, not the normal Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). The regular Preston launcher and Compose setup on `main` are unchanged. Do not run two model servers simultaneously on one Spark.
 
 ## Prepare and run on the Spark
 
@@ -21,7 +21,9 @@ bash wisp.sh logs
 bash wisp.sh stop
 ```
 
-`start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project. The log viewer hides only successful Rust frontend `GET /health` (HTTP 200) lines; failures and other requests are still shown. Use `bash wisp.sh logs --raw` for unfiltered output. Docker's stored logs and healthcheck are unchanged.
+`start` checks known running Qwen4 containers, TCP port occupancy, checkpoint shard presence, and 100 GiB available RAM before starting. This is a conservative check, not a guarantee of capacity. It never stops other services or flushes host caches. Stop/log affect only the separate test Compose project. New Wisp container logs use Thailand time (ICT, UTC+7) without changing the host clock. The Wisp launcher drops successful Rust frontend `GET /health` (HTTP 200) lines before Docker stores them, without passing a vLLM CLI flag. Health checks, failed probes, other requests and throughput logs are unchanged. Previously stored log lines are not rewritten.
+
+The default log viewer also hides these lines from historical logs. To keep successful probes after a restart, use `WISP_LOG_HEALTH=1 ./start.sh` and read with `bash wisp.sh logs --raw` or `docker logs`. This override is a shell variable, not an entry in `.env.wisp`.
 
 ## Optional LAN access
 

@@ -98,4 +98,12 @@ if [ -n "$EXTRA_VLLM_ARGS" ]; then
 fi
 
 echo "serve.sh: exec vllm serve ${args[*]}"
+if [ "${WISP_LOG_HEALTH:-1}" = "0" ]; then
+  filter="$(dirname -- "${BASH_SOURCE[0]}")/wisp-health-log.awk"
+  if [ -r "$filter" ] && command -v awk >/dev/null; then
+    exec > >(awk -f "$filter") 2> >(awk -f "$filter" >&2)
+  else
+    echo 'serve.sh: health log filter unavailable; leaving logs unfiltered' >&2
+  fi
+fi
 exec vllm serve "${args[@]}"

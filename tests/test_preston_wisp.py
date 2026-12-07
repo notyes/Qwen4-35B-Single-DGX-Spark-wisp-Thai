@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +18,9 @@ class LauncherTests(unittest.TestCase):
         self.checkout.mkdir()
         self.launcher = self.checkout / "wisp.sh"
         self.launcher.write_text((ROOT / "wisp.sh").read_text())
+        (self.checkout / "tools").mkdir()
+        for name in ("serve.sh", "wisp-health-log.awk"):
+            shutil.copyfile(ROOT / "tools" / name, self.checkout / "tools" / name)
         self.start = self.checkout / "start.sh"
         self.start.write_text((ROOT / "start.sh").read_text())
         self.bin = self.home / "bin"
@@ -152,6 +156,47 @@ fi""")
         self.assertEqual(r.stdout.splitlines(), [fail, request, similar, structural])
         raw = self.run_wisp("logs", "--raw")
         self.assertEqual(raw.stdout, self.log_input.read_text())
+
+    def run_serve_fixture(self, filter_setting=None, missing_filter=False):
+        health = '(RustFrontend pid=23) INFO 12-07 11:00:14 [access_log.rs:47] HTTP response method=GET uri="/health" status=200'
+        failure = health.replace("status=200", "status=503")
+        other = health.replace('method=GET uri="/health"', 'method=POST uri="/v1/chat/completions"')
+        self.stub("vllm", """printf '%s\\n' "$@" > "$CALLS"
+printf '%s\\n' "$HEALTH" "$OTHER" "$(date +%z)"
+printf '%s\\n' "$HEALTH" "$FAILURE" >&2
+exit 42""")
+        if missing_filter:
+            (self.checkout / "tools" / "wisp-health-log.awk").unlink()
+        env = {**self.env, "TZ": "ICT-7", "HEALTH": health, "FAILURE": failure, "OTHER": other,
+               "SPECULATIVE_CONFIG": "off", "MODEL_PATH": str(self.home), "TARGET_QUANTIZATION_CONFIG": "off"}
+        env.pop("WISP_LOG_HEALTH", None)
+        if filter_setting is not None:
+            env["WISP_LOG_HEALTH"] = filter_setting
+        (self.home / "config.json").write_text("{}")
+        result = subprocess.run(["bash", str(self.checkout / "tools" / "serve.sh")],
+                                env=env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 42)
+        self.assertNotIn("--disable-access-log-for-endpoints", self.log.read_text())
+        self.assertIn(other, result.stdout)
+        self.assertIn("+0700", result.stdout.splitlines())
+        self.assertIn(failure, result.stderr)
+        return result, health
+
+    def test_container_output_hides_only_successful_health_logs(self):
+        result, health = self.run_serve_fixture(filter_setting="0")
+        self.assertNotIn(health, result.stdout + result.stderr)
+
+    def test_container_output_can_keep_raw_logs(self):
+        for setting in (None, "1"):
+            with self.subTest(setting=setting):
+                result, health = self.run_serve_fixture(filter_setting=setting)
+                self.assertIn(health, result.stdout)
+                self.assertIn(health, result.stderr)
+
+    def test_missing_filter_does_not_block_server(self):
+        result, health = self.run_serve_fixture(filter_setting="0", missing_filter=True)
+        self.assertIn("filter unavailable", result.stderr)
+        self.assertIn(health, result.stdout)
 
     def test_log_viewer_preserves_compose_error(self):
         self.log_input.write_text("compose diagnostic\n")

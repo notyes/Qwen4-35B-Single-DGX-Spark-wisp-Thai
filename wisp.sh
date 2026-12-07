@@ -138,18 +138,7 @@ case "$action" in
     case "${2:-}" in
       --raw) "${compose[@]}" logs --tail=100 -f vllm ;;
       '')
-        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | awk '
-          BEGIN { ansi = sprintf("%c", 27) "[[][0-9;]*m" }
-          {
-            line = $0
-            gsub(ansi, "", line)
-            if (line ~ /\(RustFrontend pid=[0-9]+\)[[:space:]]+INFO[[:space:]]/ &&
-                line ~ /\[access_log\.rs:[0-9]+\][[:space:]]+HTTP response[[:space:]]/ &&
-                line ~ /[[:space:]]method=GET[[:space:]]+uri="\/health"[[:space:]]/ &&
-                line ~ /[[:space:]]status=200([[:space:]]|$)/) next
-            print
-            fflush()
-          }'
+        "${compose[@]}" logs --tail=100 -f vllm 2>&1 | awk -f tools/wisp-health-log.awk
         ;;
       *) die 'Usage: bash wisp.sh logs [--raw]' ;;
     esac

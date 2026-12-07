@@ -15,6 +15,8 @@ services:
     entrypoint: ["bash", "/tools/serve.sh"]
     environment:
       PYTHONUNBUFFERED: "1"
+      TZ: "ICT-7"
+      WISP_LOG_HEALTH: ${WISP_LOG_HEALTH:-0}
       MODEL_PATH: ${WISP_MODEL_PATH:?Use bash wisp.sh}
       DFLASH_MODEL_PATH: /models/Qwen4-35B-A3B-Dflash2
       SPECULATIVE_CONFIG: ${WISP_SPECULATIVE_CONFIG-off}
