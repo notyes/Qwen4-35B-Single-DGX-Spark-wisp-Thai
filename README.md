@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#quickstart">Quickstart</a> · <a href="#speed">Speed</a> · <a href="#quality">Quality</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#quickstart">Quickstart</a> · <a href="#speed">Speed</a> · <a href="#quality">Quality</a> · <a href="#fast-mode-hibana-opt-in">Fast mode</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 # Qwen4-35B-A3B on a Single NVIDIA DGX Spark
@@ -83,6 +83,58 @@ to disk. The first start downloads the pinned DFlash2 drafter
 (`RadixArk/Qwen4-35B-A3B-Dflash2`, about 0.8 GB) into `HF_CACHE` unless it is
 already cached. Set `HF_HUB_OFFLINE=1` to run offline from a complete cached
 snapshot.
+
+## Fast mode (Hibana, opt-in)
+
+`MODE=fast` serves the same model with the [Hibana](https://github.com/sharar-project/hibana)
+engine instead of vLLM, with the routed experts at 3 bits. It is roughly
+1.6x faster on agent turns, at the cost of a different engine and a small
+quality tradeoff on long exact copying.
+
+```bash
+echo MODE=fast >> .env
+./start.sh              # clone Hibana, fetch the 3-bit experts, start, wait for health
+./tools/check.py
+./tools/stop-fast.sh    # stop fast mode
+```
+
+What it installs, all pinned:
+
+- Hibana from the fork [prestonlogan/hibana](https://github.com/prestonlogan/hibana)
+  at `88815b3` (Qwen4 support on top of upstream), into `~/.cache/qwen4-hibana/hibana`
+  with `uv sync`. Needs `uv`, `git` and the CUDA 13 toolkit in `/usr/local/cuda`;
+  the first start compiles kernels for a few minutes.
+- The 3-bit routed experts, [prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana](https://huggingface.co/prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana)
+  at `4c786e3` (about 13 GB, GPTQ-calibrated). Everything else (trunk,
+  attention, vision, drafter) comes from the stock RadixArk checkpoints in your
+  `HF_CACHE`, shared with standard mode.
+- Settings in `tools/hibana-fast.env`: Hibana's `fast` profile, DFlash2
+  drafting plus n-gram drafts, NVFP4 trunk, NVFP4 KV cache, vision on.
+
+The API is the same: OpenAI-compatible on `PORT`, model name `SERVED_MODEL_NAME`.
+Standard mode and fast mode refuse to start while the other is running.
+
+| | Standard (v1.6.0, vLLM) | Fast (Hibana) |
+|---|---:|---:|
+| Agent turns, sampled with tools | 103.3 | **168.6** |
+| Prose, temperature 0 | 91.6 | **118.6** |
+| Code, temperature 0 | 109.1 | **178.3** |
+| Prose about an image, temperature 0 | 101.8 | **129.6** |
+| Quality gate v2 (v1.0.0: 32/38) | 35/38 | 34/38 |
+| 60-step chain | 10/10 | 10/10 |
+| 300-item list copy | 8/10 | **6/10** |
+| Thinking loops | 0 | 0 |
+
+Fast mode passes the same rule as every release: it is not below v1.0.0 on
+the frozen gate. Its weak spot is copying very long lists exactly (6 of 10,
+the same as v1.0.0, down from 8 of 10 in standard mode), which comes from the
+3-bit experts. Prefill runs at about 5,300 tokens/s (a 128K prompt takes about
+24 s).
+
+These numbers were measured with the same frozen `bench/` on a DGX Spark
+lent by the Hibana team, 2026-12-07 (agent turns: median of 3 cold boots).
+A run on a second Spark is pending. Thanks to the Hibana team at sharar-project
+for the engine and the hardware.
 
 ## Settings
 
@@ -227,6 +279,7 @@ therefore:
 - `tools/serve.sh`: maps env vars to `vllm serve` flags
 - `tools/prepare-gdn-fp8.sh`, `tools/quantize_trunk_fp8.py`: build the optional offline GDN FP8 checkpoint (`GDN_FP8=1`)
 - `tools/health.sh`: container healthcheck
+- `tools/fast-mode.sh`, `tools/stop-fast.sh`, `tools/hibana-fast.env`: opt-in fast mode (Hibana)
 - `tools/check.py`: stdlib-only functional verification
 - `bench/`: frozen, hash-checked benchmark and quality gates
 - `media/`: header image and speed and quality charts (chart HTML sources, PNG/JPEG outputs)

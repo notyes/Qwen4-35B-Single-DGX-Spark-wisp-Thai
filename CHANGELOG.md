@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine
+  (fork `prestonlogan/hibana` at `88815b3`) and GPTQ-calibrated 3-bit routed
+  experts (`prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana` at `4c786e3`).
+  Measured on a DGX Spark, 2026-12-07: agent turns **168.6 tok/s** median
+  (3 cold boots), prose / code / image **118.6 / 178.3 / 129.6 tok/s** at
+  temperature 0; quality gate v2 34/38 (v1.0.0 32/38), 0 thinking loops;
+  300-item list copy 6/10. Standard (vLLM) mode is unchanged and stays the
+  default. New: `tools/fast-mode.sh`, `tools/stop-fast.sh`,
+  `tools/hibana-fast.env`; `start.sh` and the vLLM path refuse to start while
+  the other mode is running.
+
 ## v1.6.0 (2026-12-04)
 
 Stack five keeps on top of `v1.5.0` (`T47`) to reach **103.3 tok/s** on
