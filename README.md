@@ -24,27 +24,27 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second, one request at a time unless noted. Standard mode
-keeps the v1.6.0 settings; fast mode is new in v1.7.0. v1.0.0 is the minimal
+Output tokens per second, one request at a time unless noted. Numbers are for v1.8.0
+(unreleased; fast-mode column pending). v1.0.0 is the minimal
 recipe that serves the original checkpoint with no speedups. Speedups are
 fast mode vs v1.0.0.
 
 | Workload | Settings | Fast mode | Standard | v1.0.0 | Speedup |
 |---|---|---:|---:|---:|---:|
-| Agent turns | Sampled, thinking on, tool calls | **149.2** | 103.3 | 32.8 | 4.56× |
-| Prose | Temperature 0 | **129.0** | 91.6 | 33.5 | 3.86× |
-| Code | Temperature 0 | **203.9** | 109.1 | 33.3 | 6.13× |
-| Prose about an image | Temperature 0 | **137.7** | 101.8 | 33.2 | 4.15× |
-| Prose | Sampled, temperature 1.0 | **112.3** | 84.7 | 32.7 | 3.44× |
-| Code | Sampled, temperature 1.0 | **143.9** | 100.3 | 32.6 | 4.41× |
-| Prose about an image | Sampled, temperature 1.0 | **130.2** | 98.8 | 32.0 | 4.07× |
-| 4 requests at once | Sampled, total of all 4 | **234.4** | 212.5 | 110.9 | 2.11× |
-| 8 requests at once | Sampled, total of all 8 | 232.4 | **288.4** | 172.2 | 1.35× |
-| 4K-token prompt | Sampled | **249.7** | 140.1 | not measured | |
-| 32K-token prompt | Sampled | **132.5** | 115.3 | not measured | |
-| 100K-token prompt | Sampled | **109.1** | 101.2 | not measured | |
+| Agent turns | Sampled, thinking on, tool calls | TBD | 106.5 | 32.8 |  |
+| Prose | Temperature 0 | TBD | 95.4 | 33.5 |  |
+| Code | Temperature 0 | TBD | 120.4 | 33.3 |  |
+| Prose about an image | Temperature 0 | TBD | 106.0 | 33.2 |  |
+| Prose | Sampled, temperature 1.0 | TBD | 87.8 | 32.7 |  |
+| Code | Sampled, temperature 1.0 | TBD | 105.1 | 32.6 |  |
+| Prose about an image | Sampled, temperature 1.0 | TBD | 109.9 | 32.0 |  |
+| 4 requests at once | Sampled, total of all 4 | TBD | 219.0 | 110.9 |  |
+| 8 requests at once | Sampled, total of all 8 | TBD | 293.2 | 172.2 |  |
+| 4K-token prompt | Sampled | TBD | 157.3 | not measured |  |
+| 32K-token prompt | Sampled | TBD | 110.3 | not measured |  |
+| 100K-token prompt | Sampled | TBD | 107.4 | not measured |  |
 
-Standard mode is still faster at 8 requests at once.
+<!-- TODO: fast-mode column and speedups after the recipe bench rerun; recheck the 8-request note. -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/speed-chart-dark.png">
@@ -99,9 +99,9 @@ snapshot.
 ## Fast mode (Hibana, opt-in)
 
 `MODE=fast` serves the same model with the [Hibana](https://github.com/sharar-project/hibana)
-engine instead of vLLM, with the routed experts at 3 bits. It is about
-1.44x faster than standard mode on agent turns (149 vs 103 tok/s) and about
-1.4x to 1.9x faster on single requests, at the cost of a different engine.
+engine instead of vLLM, with the routed experts at 3 bits. <!-- TODO v1.8.0 numbers: agent turns vs standard mode, single-request range. -->
+It is faster than standard mode on agent turns and single requests, at the
+cost of a different engine.
 
 ```bash
 echo MODE=fast >> .env
@@ -113,7 +113,7 @@ echo MODE=fast >> .env
 What it installs, all pinned:
 
 - Hibana from the fork [prestonlogan/hibana](https://github.com/prestonlogan/hibana)
-  at `88815b3` (Qwen4 support on top of upstream), into `~/.cache/qwen4-hibana/hibana`
+  at `4073e1f` (Qwen4 support on top of upstream), into `~/.cache/qwen4-hibana/hibana`
   with `uv sync`. Needs `uv`, `git` and the CUDA 13 toolkit in `/usr/local/cuda`;
   the first start compiles kernels for a few minutes.
 - The 3-bit routed experts, [prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana](https://huggingface.co/prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana)
@@ -124,7 +124,13 @@ What it installs, all pinned:
   drafting plus n-gram drafts, NVFP4 trunk, NVFP4 KV cache, vision on, and
   exact verification of sampled drafts (`HIBANA_ACCEPT_SOFT=0`). The `fast`
   profile's default soft acceptance was about 20% faster on agent turns but
-  dropped the 300-item list copy to 21 of 40.
+  dropped the 300-item list copy to 21 of 40. The expert budget (`HIBANA_MOE_BUDGET`)
+  lets a decode pass skip low-ranked experts, so output is close to, not
+  identical with, full routing.
+- Optional prose and image profile, `tools/hibana-fast-prose.env`: adds
+  sibling-leaf tree verification and a smaller expert budget. <!-- TODO numbers --> Faster on
+  prose and image, not on agent turns. Start it with
+  `HIBANA_CONFIG_FILE=tools/hibana-fast-prose.env ./start.sh`.
 
 The API is the same: OpenAI-compatible on `PORT`, model name `SERVED_MODEL_NAME`.
 Standard mode and fast mode refuse to start while the other is running.
@@ -287,7 +293,7 @@ therefore:
 - `tools/serve.sh`: maps env vars to `vllm serve` flags
 - `tools/prepare-gdn-fp8.sh`, `tools/quantize_trunk_fp8.py`: build the optional offline GDN FP8 checkpoint (`GDN_FP8=1`)
 - `tools/health.sh`: container healthcheck
-- `tools/fast-mode.sh`, `tools/stop-fast.sh`, `tools/hibana-fast.env`: opt-in fast mode (Hibana)
+- `tools/fast-mode.sh`, `tools/stop-fast.sh`, `tools/hibana-fast.env`, `tools/hibana-fast-prose.env`: opt-in fast mode (Hibana)
 - `tools/check.py`: stdlib-only functional verification
 - `bench/`: frozen, hash-checked benchmark and quality gates
 - `media/`: header image and speed and quality charts (chart HTML sources, PNG/JPEG outputs)

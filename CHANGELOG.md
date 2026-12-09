@@ -1,5 +1,45 @@
 # Changelog
 
+## v1.8.0 (unreleased)
+
+### Fast mode (Hibana)
+
+<!-- TODO: fill after the Keep #13 vs Keep #15 head-to-head and the recipe bench rerun. -->
+Move fast mode to fork `prestonlogan/hibana` at `4073e1f` (was `88815b3`) and
+new settings in `tools/hibana-fast.env`. Same 3-bit expert checkpoint
+(`4c786e3`), nothing new to download.
+
+- Agent turns: TBD
+- Quick prose/code/image: TBD
+- Gate v2 vs v1.0.0: TBD
+
+### Standard mode (vLLM)
+
+Stack three keeps on top of `v1.6.0` (`T65b`):
+1. Quantize both the full 248,320-row verifier LM head (`T68`) and the
+   98,304-row trimmed draft LM head (`T69a`) to **Marlin NVFP4 weight-only**.
+2. Enable **`--kv-cache-dtype fp8`** (`T69b`/`T69c`) and
+   **`--attention-config.indexer_kv_dtype fp8`** (`T70b`), raising realistic
+   agent decode, long-context decode, prefill (>5,100 tok/s), c4/c8, and KV
+   capacity (2.07M tokens).
+
+- Realistic agent decode: 107.07 median / 109.25 mean first screen and
+  **106.49 tok/s** median (**108.84** mean, sd 7.19, all 8/8 trajectories over
+  100 tok/s) after a cold restart, up **3.1%** median (**6.7%** mean) from
+  v1.6.0 and **3.25x** v1.0.0. Tool calls 8/8, zero degenerated trajectories.
+- Cold quick prose/code/image medians: **95.40 / 120.38 / 105.95 tok/s**
+  greedy and **87.84 / 105.12 / 109.93 tok/s** sampled.
+- Cold context decode: **157.33 / 110.28 / 107.37 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found; prefill 4,766 / 5,157 / 5,114
+  tok/s). Aggregate c4/c8: **218.96 / 293.21 tok/s** (296.8 peak at c8).
+- GPU KV cache capacity: **2,071,367 tokens** (7.90x concurrency at 262K).
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **0 loops, 0 warnings, 36/38 ok**: chain 10/10 (1.00),
+  math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score **0.5543**, ok 8 /
+  wrong 2 vs v1.0.0 6/10, score 0.5313). Functional checks passed 9/9 on both
+  boots.
+
 ## v1.7.0 (2026-12-07)
 
 Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine (fork

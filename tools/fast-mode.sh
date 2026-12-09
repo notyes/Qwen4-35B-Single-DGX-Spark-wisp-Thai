@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 RECIPE_DIR="$PWD"
 
 HIBANA_REPO="${HIBANA_REPO:-https://github.com/prestonlogan/hibana.git}"
-HIBANA_REV="${HIBANA_REV:-88815b3031fef63753ea90bbd240adfd7f7e2506}"
+HIBANA_REV="${HIBANA_REV:-4073e1ff7abb5bf0632420f66b09fe9a9e75f5a0}"
 HIBANA_DIR="${HIBANA_DIR:-~/.cache/qwen4-hibana/hibana}"
 HIBANA_DIR="${HIBANA_DIR/#\~/$HOME}"
 W3_REPO="${W3_REPO:-prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana}"
@@ -68,7 +68,10 @@ fi
 # 4. Serve. HF_HOME follows HF_CACHE so the RadixArk snapshot is shared with vLLM mode.
 HF_CACHE="${HF_CACHE:-~/.cache/huggingface}"
 export HF_HOME="${HF_CACHE/#\~/$HOME}"
-export HIBANA_CONFIG_FILE="$RECIPE_DIR/tools/hibana-fast.env"
+HIBANA_CONFIG_FILE="${HIBANA_CONFIG_FILE:-tools/hibana-fast.env}"
+case "$HIBANA_CONFIG_FILE" in /*) ;; *) HIBANA_CONFIG_FILE="$RECIPE_DIR/$HIBANA_CONFIG_FILE" ;; esac
+[ -f "$HIBANA_CONFIG_FILE" ] || die "config file $HIBANA_CONFIG_FILE not found"
+export HIBANA_CONFIG_FILE
 export HIBANA_W3_CHECKPOINT="$W3_DIR"
 export HIBANA_MODEL_ALIAS="${SERVED_MODEL_NAME:-Qwen4-35B-A3B}"
 # Own compile cache: a ~/.triton left root-owned by an earlier container run
