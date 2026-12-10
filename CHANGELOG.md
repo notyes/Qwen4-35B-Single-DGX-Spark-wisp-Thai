@@ -12,6 +12,62 @@
   differ run to run with the drafter on or off, with atomic add at 1 or 0.
 - Verified on one GB10: all boots healthy, check.py 9/9 with atomic add 1 and 0.
 
+## v1.8.0 (2026-12-09)
+
+### Fast mode (Hibana)
+
+Move fast mode to fork `prestonlogan/hibana` at `4073e1f` (was `88815b3`) and
+new settings in `tools/hibana-fast.env` (pod keep `T197`: speculation depth
+12, expert budget `20:64` with 4 edge layers, n-gram drafting). Same 3-bit
+expert checkpoint (`4c786e3`), nothing new to download. `HIBANA_CONFIG_FILE`
+now picks the settings file.
+
+- Realistic agent decode: **195.77 tok/s** median (191.03 mean, sd 20.66),
+  up **31%** from v1.7.0 (149.2) and **5.98x** v1.0.0. Tool calls 8/8, zero
+  degenerated trajectories.
+- Quick prose/code/image medians: **140.49 / 175.20 / 151.53 tok/s** greedy
+  (v1.7.0: 129.0 / 203.9 / 137.7) and **131.09 / 193.48 / 138.82 tok/s**
+  sampled (v1.7.0: 112.3 / 143.9 / 130.2). Sampled image over 16 seeds:
+  157.6 mean; v1.7.0's 168 was not reproduced.
+- Context decode: **237.42 / 171.45 / 144.73 tok/s** at 4K / 32K / 100K
+  target tokens (all needles found). Aggregate c4/c8: **235.56 / 320.31
+  tok/s** (v1.7.0: 234.4 / 232.4), now ahead of standard mode at c8.
+- Graded quality gate v2 **PASSED** against v1.0.0 with 0 loops in 38 runs:
+  chain 10/10, math 5/5, code 3/4, tools 6/6, needles 3/3, list300 8/10.
+  List300 over 40 runs: 28 pass (70%), 2 loops (v1.7.0: 31/40, 3 loops).
+- New opt-in prose profile `tools/hibana-fast-prose.env` (pod Keep #15:
+  depth 9, budget `16:64`, draft fuse, sibling-leaf verification): greedy
+  prose/code 158.1 / 199.6 tok/s, but agent turns 172.6.
+- Measured 2026-12-09 on a second DGX Spark lent by the Hibana team, with
+  bench files hash-identical to `bench/FREEZE.sha256`.
+
+### Standard mode (vLLM)
+
+Stack three keeps on top of `v1.6.0` (`T65b`):
+1. Quantize both the full 248,320-row verifier LM head (`T68`) and the
+   98,304-row trimmed draft LM head (`T69a`) to **Marlin NVFP4 weight-only**.
+2. Enable **`--kv-cache-dtype fp8`** (`T69b`/`T69c`) and
+   **`--attention-config.indexer_kv_dtype fp8`** (`T70b`), raising realistic
+   agent decode, long-context decode, prefill (>5,100 tok/s), c4/c8, and KV
+   capacity (2.07M tokens).
+
+- Realistic agent decode: 107.07 median / 109.25 mean first screen and
+  **106.49 tok/s** median (**108.84** mean, sd 7.19, all 8/8 trajectories over
+  100 tok/s) after a cold restart, up **3.1%** median (**6.7%** mean) from
+  v1.6.0 and **3.25x** v1.0.0. Tool calls 8/8, zero degenerated trajectories.
+- Cold quick prose/code/image medians: **95.40 / 120.38 / 105.95 tok/s**
+  greedy and **87.84 / 105.12 / 109.93 tok/s** sampled.
+- Cold context decode: **157.33 / 110.28 / 107.37 tok/s** at 4,008 / 32,004 /
+  99,949 uncached tokens (all 3 needles found; prefill 4,766 / 5,157 / 5,114
+  tok/s). Aggregate c4/c8: **218.96 / 293.21 tok/s** (296.8 peak at c8).
+- GPU KV cache capacity: **2,071,367 tokens** (7.90x concurrency at 262K).
+- Graded quality gate v2 (`qwen4_quality_v2`) **PASSED** against the v1.0.0
+  v2 reference with **0 loops, 0 warnings, 36/38 ok**: chain 10/10 (1.00),
+  math 5/5 (1.00), code **4/4** (1.00 vs v1.0.0 3/4), tools **6/6** (1.00 vs
+  v1.0.0 5/6), needles 3/3 (1.00), list300 **8/10** (score **0.5543**, ok 8 /
+  wrong 2 vs v1.0.0 6/10, score 0.5313). Functional checks passed 9/9 on both
+  boots.
+
 ## v1.7.0 (2026-12-07)
 
 Add opt-in **fast mode** (`MODE=fast`): serves with the Hibana engine (fork
