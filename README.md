@@ -32,8 +32,8 @@ fast mode vs v1.0.0.
 | Workload | Settings | Fast mode | Standard | v1.0.0 | Speedup |
 |---|---|---:|---:|---:|---:|
 | Agent turns | Sampled, thinking on, tool calls | **195.8** | 106.5 | 32.8 | 5.98× |
-| Prose | Temperature 0 | **140.5** | 95.4 | 33.5 | 4.19× |
-| Code | Temperature 0 | **175.2** | 120.4 | 33.3 | 5.26× |
+| Prose | Temperature 0 | **140.5** | 95.4 | 33.5 | 4.20× |
+| Code | Temperature 0 | **175.2** | 120.4 | 33.3 | 5.27× |
 | Prose about an image | Temperature 0 | **151.5** | 106.0 | 33.2 | 4.56× |
 | Prose | Sampled, temperature 1.0 | **131.1** | 87.8 | 32.7 | 4.01× |
 | Code | Sampled, temperature 1.0 | **193.5** | 105.1 | 32.6 | 5.93× |
