@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.8.1 (2026-12-10)
+
+Fixes and docs only. Default settings and speeds are unchanged from v1.8.0.
 
 - `start.sh` no longer lets empty `.env` keys override shell variables
   (`SPECULATIVE_CONFIG=off ./start.sh` now boots without DFlash2).
@@ -11,6 +13,8 @@
 - README documents temperature-0 repeatability: 7 to 8 of 8 fixed prompts
   differ run to run with the drafter on or off, with atomic add at 1 or 0.
 - Verified on one GB10: all boots healthy, check.py 9/9 with atomic add 1 and 0.
+- README notes that DFlash2 with the default FP8 KV cache boots only at 3
+  draft tokens; 8 needs `KV_CACHE_DTYPE=auto` (QSA ring capacity assertion).
 
 ## v1.8.0 (2026-12-09)
 

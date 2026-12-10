@@ -176,6 +176,11 @@ To use the model's built-in MTP head instead (no drafter download):
 
 Set `SPECULATIVE_CONFIG=off` to disable speculation, or pass your own JSON.
 
+With the default FP8 KV cache, DFlash2 boots only at 3 draft tokens per round.
+Other values such as 8 stop at startup with `QSA ring capacity 12 must divide
+the attention block size 2240`. To run 8, also set `KV_CACHE_DTYPE=auto` (BF16
+KV, the v1.7.0 setting), which booted and ran cleanly in testing.
+
 **Online weight quantization** (`TARGET_QUANTIZATION_CONFIG`). Empty by
 default, which applies Marlin NVFP4 weight-only to the 60 GDN and 80 shared
 expert projections and FP8 per-channel to the 20 attention projections (the
