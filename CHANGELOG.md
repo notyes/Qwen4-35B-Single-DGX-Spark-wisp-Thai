@@ -4,14 +4,30 @@
 
 ### Fast mode (Hibana)
 
-<!-- TODO: fill after the Keep #13 vs Keep #15 head-to-head and the recipe bench rerun. -->
 Move fast mode to fork `prestonlogan/hibana` at `4073e1f` (was `88815b3`) and
-new settings in `tools/hibana-fast.env`. Same 3-bit expert checkpoint
-(`4c786e3`), nothing new to download.
+new settings in `tools/hibana-fast.env` (pod keep `T197`: speculation depth
+12, expert budget `20:64` with 4 edge layers, n-gram drafting). Same 3-bit
+expert checkpoint (`4c786e3`), nothing new to download. `HIBANA_CONFIG_FILE`
+now picks the settings file.
 
-- Agent turns: TBD
-- Quick prose/code/image: TBD
-- Gate v2 vs v1.0.0: TBD
+- Realistic agent decode: **195.77 tok/s** median (191.03 mean, sd 20.66),
+  up **31%** from v1.7.0 (149.2) and **5.98x** v1.0.0. Tool calls 8/8, zero
+  degenerated trajectories.
+- Quick prose/code/image medians: **140.49 / 175.20 / 151.53 tok/s** greedy
+  (v1.7.0: 129.0 / 203.9 / 137.7) and **131.09 / 193.48 / 138.82 tok/s**
+  sampled (v1.7.0: 112.3 / 143.9 / 130.2). Sampled image over 16 seeds:
+  157.6 mean; v1.7.0's 168 was not reproduced.
+- Context decode: **237.42 / 171.45 / 144.73 tok/s** at 4K / 32K / 100K
+  target tokens (all needles found). Aggregate c4/c8: **235.56 / 320.31
+  tok/s** (v1.7.0: 234.4 / 232.4), now ahead of standard mode at c8.
+- Graded quality gate v2 **PASSED** against v1.0.0 with 0 loops in 38 runs:
+  chain 10/10, math 5/5, code 3/4, tools 6/6, needles 3/3, list300 8/10.
+  List300 over 40 runs: 28 pass (70%), 2 loops (v1.7.0: 31/40, 3 loops).
+- New opt-in prose profile `tools/hibana-fast-prose.env` (pod Keep #15:
+  depth 9, budget `16:64`, draft fuse, sibling-leaf verification): greedy
+  prose/code 158.1 / 199.6 tok/s, but agent turns 172.6.
+- Measured 2026-12-09 on a second DGX Spark lent by the Hibana team, with
+  bench files hash-identical to `bench/FREEZE.sha256`.
 
 ### Standard mode (vLLM)
 
