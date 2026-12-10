@@ -200,6 +200,18 @@ Setting `SPECULATIVE_CONFIG=off`, `TARGET_QUANTIZATION_CONFIG=off`,
 
 The default KV cache holds 1,893,582 tokens, about 7.2 full 262K contexts.
 
+**Shell overrides.** Variables set in your shell win over `.env`, so
+`SPECULATIVE_CONFIG=off ./start.sh` works without editing the file.
+`EXTRA_VLLM_ARGS` is split like a shell command line, so quote JSON values
+that contain spaces.
+
+**Repeatability at temperature 0.** Standard mode does not repeat bit-exact at
+`temperature: 0`, with or without the drafter. Two runs of the same 8 fixed
+prompts differed on 7 to 8 of them in every setup tested: drafter on or off,
+and `VLLM_MARLIN_USE_ATOMIC_ADD` at 1 (default) or 0, even on the same server
+with no restart. The drafter is not the cause, so a temperature-0 comparison
+of drafter on vs off can't show whether the drafter changes output.
+
 ## Exact versions and pins
 
 | Component | Pin |
