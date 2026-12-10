@@ -5,10 +5,36 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ -f .env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  . ./.env
-  set +a
+  # Load .env without clobbering variables already set in the caller's
+  # environment, so one-off overrides like `SPECULATIVE_CONFIG=off ./start.sh`
+  # survive. Skips comments and blank lines; strips optional quotes.
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      ''|'#'*) continue ;;
+    esac
+    key="${line%%=*}"
+    case "$key" in
+      ''|*[!A-Za-z0-9_]*) continue ;;
+    esac
+    if [ -z "${!key+x}" ]; then
+      val="${line#*=}"
+      case "$val" in
+        \"*\") val="${val#\"}"; val="${val%\"}" ;;
+        \'*\') val="${val#\'}"; val="${val%\'}" ;;
+      esac
+      export "$key=$val"
+    fi
+  done < .env
+fi
+
+# MODE=fast serves with the Hibana engine and 3-bit experts (README "Fast mode").
+if [ "${MODE:-standard}" = "fast" ]; then
+  exec ./tools/fast-mode.sh
+fi
+HIBANA_PID="$HOME/.cache/qwen4-hibana/hibana.pid"
+if [ -f "$HIBANA_PID" ] && kill -0 "$(cat "$HIBANA_PID")" 2>/dev/null; then
+  echo "start.sh: fast mode (Hibana) is running; ./tools/stop-fast.sh first" >&2
+  exit 1
 fi
 
 UTIL="${GPU_MEMORY_UTILIZATION:-0.60}"

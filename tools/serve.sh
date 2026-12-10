@@ -16,8 +16,8 @@ HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8000}"
 GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.60}"
 MAX_MODEL_LEN="${MAX_MODEL_LEN:-262144}"
-KV_CACHE_DTYPE="${KV_CACHE_DTYPE:-auto}"
-INDEXER_KV_DTYPE="${INDEXER_KV_DTYPE:-bf16}"
+KV_CACHE_DTYPE="${KV_CACHE_DTYPE:-fp8}"
+INDEXER_KV_DTYPE="${INDEXER_KV_DTYPE:-fp8}"
 ENGRAM_DISK_OFFLOAD="${ENGRAM_DISK_OFFLOAD:-true}"
 DISABLE_FLASHINFER_AUTOTUNE="${DISABLE_FLASHINFER_AUTOTUNE:-1}"
 EXTRA_VLLM_ARGS="${EXTRA_VLLM_ARGS:-}"
@@ -29,7 +29,7 @@ if [ -z "${SPECULATIVE_CONFIG:-}" ]; then
   else
     DFLASH_TARGET="$(python3 -c 'import os; from huggingface_hub import snapshot_download; print(snapshot_download(os.environ["DFLASH_MODEL_ID"], revision=os.environ["DFLASH_MODEL_REVISION"]))')"
   fi
-  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\",\"draft_lm_head_quantization\":\"fp8\",\"quantization_config\":{\"targets\":{\"re:.*\\\\.mlp\\\\.(gate_up_proj|down_proj)$\":\"nvfp4_weight_only\",\"re:.*\\\\.fc$\":\"nvfp4_weight_only\"}}}"
+  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\",\"draft_lm_head_quantization\":\"nvfp4\",\"quantization_config\":{\"targets\":{\"re:.*\\\\.mlp\\\\.(gate_up_proj|down_proj)$\":\"nvfp4_weight_only\",\"re:.*\\\\.fc$\":\"nvfp4_weight_only\"}}}"
 fi
 
 case "$SPECULATIVE_CONFIG" in
@@ -92,9 +92,12 @@ case "$SPECULATIVE_CONFIG" in
   *) args+=(--speculative-config "$SPECULATIVE_CONFIG") ;;
 esac
 if [ -n "$EXTRA_VLLM_ARGS" ]; then
-  # Deliberate word split so .env can carry several flags in one string.
-  read -r -a extra <<< "$EXTRA_VLLM_ARGS"
-  args+=("${extra[@]}")
+  # shlex-aware split so .env can carry quoted JSON and several flags.
+  while IFS= read -r -d '' tok; do
+    args+=("$tok")
+  done < <(python3 -c 'import os, shlex, sys
+for tok in shlex.split(os.environ["EXTRA_VLLM_ARGS"]):
+    sys.stdout.buffer.write(tok.encode() + b"\0")')
 fi
 
 echo "serve.sh: exec vllm serve ${args[*]}"

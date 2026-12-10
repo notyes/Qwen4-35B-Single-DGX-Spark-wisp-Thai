@@ -70,6 +70,13 @@ download_draft() {
     HF_HOME="$WISP_HOME/cache/huggingface" hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision "$draft_rev" --local-dir "$draft"
 }
 check_running() {
+  local pidfile="$HOME/.cache/qwen4-hibana/hibana.pid" pid
+  if [[ -f "$pidfile" ]]; then
+    pid=$(<"$pidfile")
+    if [[ "$pid" =~ ^[1-9][0-9]{0,7}$ ]] && kill -0 "$pid" 2>/dev/null; then
+      die 'Preston Hibana is running. Run ./tools/stop-fast.sh before starting Wisp.'
+    fi
+  fi
   running=$(docker ps --format '{{.Names}}') || die 'Cannot inspect running containers.'
   if grep -Exq 'qwen4-sglang|qwen4-35b-vllm' <<< "$running"; then
     die 'Another Qwen4 server is running. Pause it yourself before starting Wisp.'

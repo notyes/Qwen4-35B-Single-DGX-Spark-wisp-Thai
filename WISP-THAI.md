@@ -1,6 +1,8 @@
 # Wisp Thai for Preston vLLM (experimental)
 
-This opt-in trial reads optional `wisp/local.env` or the older `.env.wisp`, never the regular Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). Use `./run.sh` for Wisp Thai; `./start.sh` is Preston’s original launcher. Do not run two model servers simultaneously on one Spark.
+This opt-in trial reads optional `wisp/local.env` or the older `.env.wisp`, never the regular Preston `.env` or sojufx files. It uses a separate container, port and workspace (default `~/preston-wisp`). Use `./run.sh` for Wisp Thai; `./start.sh` is Preston’s original launcher. Do not run two model servers simultaneously on one Spark. Wisp continues to use its pinned vLLM runtime, even when the regular Preston `.env` sets `MODE=fast`. That setting selects Hibana only for Preston's `./start.sh` and does not apply the Wisp Thai weights.
+
+When switching modes, stop the current server first. Use `./.stop.sh` before starting either Preston mode. Before starting Wisp, stop Preston standard with `docker compose stop vllm`, or Preston fast with `./tools/stop-fast.sh`. Wisp refuses to start if Preston's Hibana PID file points to a live process; it does not stop Hibana itself. Preston's own scripts remain unchanged and do not check for the Wisp container.
 
 ## Prepare and run on the Spark
 

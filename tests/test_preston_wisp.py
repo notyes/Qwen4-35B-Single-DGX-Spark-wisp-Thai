@@ -30,7 +30,7 @@ class LauncherTests(unittest.TestCase):
         self.running_file = self.home / "running"
         self.log_input = self.home / "docker-output"
         self.log_input.touch()
-        self.env = {**os.environ, "WISP_HOME": str(self.home), "CALLS": str(self.log), "LOG_INPUT": str(self.log_input), "RUNNING_FILE": str(self.running_file),
+        self.env = {**os.environ, "HOME": str(self.home), "WISP_HOME": str(self.home), "CALLS": str(self.log), "LOG_INPUT": str(self.log_input), "RUNNING_FILE": str(self.running_file),
                     "PATH": f"{self.bin}:{os.environ['PATH']}"}
         self.env.pop("WISP_HOST", None)
         self.env.pop("WISP_PORT", None)
@@ -95,6 +95,34 @@ fi""")
         self.assert_blocked("Port 18892 is in use", LISTENER="LISTEN")
         self.assert_blocked("Another Qwen4 server", RUNNING="qwen4-sglang")
         self.assert_blocked("at least 100 GiB", MEM_KIB="1000")
+
+    def test_hibana_live_pid_blocks_wisp_without_touching_it(self):
+        self.model()
+        pidfile = self.home / ".cache/qwen4-hibana/hibana.pid"
+        pidfile.parent.mkdir(parents=True)
+        with subprocess.Popen(["sleep", "30"]) as hibana:
+            try:
+                pidfile.write_text(f"{hibana.pid}\n")
+                self.assert_blocked("./tools/stop-fast.sh")
+                r = subprocess.run(["bash", str(self.start)], env=self.env,
+                                   capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("./tools/stop-fast.sh", r.stderr)
+                self.assertFalse(self.log.exists())
+                self.assertIsNone(hibana.poll())
+                self.assertEqual(pidfile.read_text(), f"{hibana.pid}\n")
+            finally:
+                hibana.terminate()
+
+    def test_invalid_hibana_pid_does_not_block_wisp(self):
+        self.model()
+        pidfile = self.home / ".cache/qwen4-hibana/hibana.pid"
+        pidfile.parent.mkdir(parents=True)
+        for value in ("0", "-1", "not-a-pid"):
+            with self.subTest(value=value):
+                pidfile.write_text(f"{value}\n")
+                r = self.run_wisp("start")
+                self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_target_only_defaults(self):
         self.model()
